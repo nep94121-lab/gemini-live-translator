@@ -257,11 +257,23 @@ export function recordConversationTurn(vnText, enText) {
   }
 }
 
-let activeTokenFetchAbortController = null;
+let activePrefetchAbortController = null;
+let activeConsumeAbortController = null;
 
-function abortActiveTokenFetch() {
-  const controller = activeTokenFetchAbortController;
-  activeTokenFetchAbortController = null;
+function abortActivePrefetchFetch() {
+  const controller = activePrefetchAbortController;
+  activePrefetchAbortController = null;
+  if (controller) {
+    try {
+      controller.abort();
+    } catch {}
+  }
+}
+
+function abortAllTokenFetches() {
+  abortActivePrefetchFetch();
+  const controller = activeConsumeAbortController;
+  activeConsumeAbortController = null;
   if (controller) {
     try {
       controller.abort();
@@ -273,12 +285,29 @@ async function fetchEphemeralTokenFromServer({
   profileId = 'default',
   model = modelSelect?.value || 'gemini-3.8-live',
   salesContext = activeSalesContext,
+  isPrefetch = false,
 } = {}) {
+  if (isPrefetch && activeConsumeAbortController) {
+    return null;
+  }
   const normalizedContext = normalizeSalesContext(salesContext);
-  abortActiveTokenFetch();
+  abortActivePrefetchFetch();
+  if (!isPrefetch) {
+    const prevConsume = activeConsumeAbortController;
+    activeConsumeAbortController = null;
+    if (prevConsume) {
+      try {
+        prevConsume.abort();
+      } catch {}
+    }
+  }
   const controller =
     typeof AbortController === 'function' ? new AbortController() : null;
-  activeTokenFetchAbortController = controller;
+  if (isPrefetch) {
+    activePrefetchAbortController = controller;
+  } else {
+    activeConsumeAbortController = controller;
+  }
   try {
     const res = await fetch('/api/ephemeral-token', {
       method: 'POST',
@@ -327,8 +356,12 @@ async function fetchEphemeralTokenFromServer({
 
     return res.json();
   } finally {
-    if (activeTokenFetchAbortController === controller) {
-      activeTokenFetchAbortController = null;
+    if (isPrefetch) {
+      if (activePrefetchAbortController === controller) {
+        activePrefetchAbortController = null;
+      }
+    } else if (activeConsumeAbortController === controller) {
+      activeConsumeAbortController = null;
     }
   }
 }
@@ -339,7 +372,7 @@ const rawTokenPrefetcher = createTokenPrefetcher({
 const tokenPrefetcher = {
   ...rawTokenPrefetcher,
   invalidate() {
-    abortActiveTokenFetch();
+    abortAllTokenFetches();
     return rawTokenPrefetcher.invalidate();
   },
 };
@@ -354,6 +387,9 @@ function getPrefetchTokenCacheKey() {
 }
 
 function maybePrefetchEphemeralToken() {
+  if (isStarting || isRecording || isReconnecting || liveClientSession) {
+    return null;
+  }
   const activeProfile = getActiveProfile();
   if (!activeProfile || doesProfileNeedPinUnlock(activeProfile)) {
     return null;
@@ -3608,8 +3644,15 @@ async function loadInitialConfig() {
     const voiceTag =
       active.voiceLabel || (active.voiceGender === 'female' ? 'Nữ' : 'Nam');
     if (!cfg.hasConfiguredKey && active.id === 'default') {
-      setStatus('error', 'Chưa cấu hình GEMINI_API_KEY');
-    } else {
+      if (!isStarting && !isRecording && !isReconnecting && !liveClientSession) {
+        setStatus('error', 'Chưa cấu hình GEMINI_API_KEY');
+      }
+    } else if (
+      !isStarting &&
+      !isRecording &&
+      !isReconnecting &&
+      !liveClientSession
+    ) {
       setStatus(
         'idle',
         active.id === 'default'
@@ -3619,7 +3662,9 @@ async function loadInitialConfig() {
       maybePrefetchEphemeralToken();
     }
   } catch {
-    setStatus('error', 'Không kết nối được Server');
+    if (!isStarting && !isRecording && !isReconnecting && !liveClientSession) {
+      setStatus('error', 'Không kết nối được Server');
+    }
   }
 }
 

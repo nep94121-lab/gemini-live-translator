@@ -6027,4 +6027,73 @@ test('21. M3 Tier 2 Iter 2: 408 cooldown <= 600ms, pre-loop + 408 + 429 recovery
   }
 });
 
+test('22. Live mic-connect token consume không bị prefetch nền hủy ngang & giữ "bên em" trong câu tường thuật', async () => {
+  const { createTokenPrefetcher } = await import('../public/turn-manager.js');
+  const { buildSalesSystemInstruction } = await import('../public/sales-context.js');
+
+  // 1. createTokenPrefetcher: concurrent prefetch() returns null while consume() is in flight
+  let fetchCalls = 0;
+  let resolveConsumeFetch = null;
+  const prefetcher = createTokenPrefetcher({
+    fetchToken: ({ isPrefetch }) => {
+      fetchCalls += 1;
+      assert.equal(isPrefetch, false, 'prefetch must not fire while consume is in flight');
+      return new Promise((resolve) => {
+        resolveConsumeFetch = resolve;
+      });
+    },
+  });
+
+  const consumePromise = prefetcher.consume({
+    profileId: 'default',
+    model: 'gemini-3.8-live',
+    key: 'default|gemini-3.8-live|ctx1',
+  });
+  await Promise.resolve();
+  const concurrentPrefetch = await prefetcher.prefetch({
+    profileId: 'default',
+    model: 'gemini-3.8-live',
+    key: 'default|gemini-3.8-live|ctx1',
+  });
+  assert.equal(concurrentPrefetch, null);
+  assert.equal(fetchCalls, 1);
+
+  resolveConsumeFetch({
+    token: 'tok-foreground-1',
+    profileId: 'default',
+    voiceGender: 'male',
+    voiceName: 'Puck',
+  });
+  const consumed = await consumePromise;
+  assert.equal(consumed.token, 'tok-foreground-1');
+
+  // After consume completes, subsequent prefetch works normally
+  const postPrefetch = await prefetcher.prefetch({
+    profileId: 'default',
+    model: 'gemini-3.8-live',
+    key: 'default|gemini-3.8-live|ctx1',
+  });
+  assert.equal(postPrefetch.token, 'tok-foreground-1');
+  assert.equal(fetchCalls, 1, 'remaining uses from consume entry serve subsequent prefetch');
+
+  // 2. public/app.js guards: separate AbortControllers for prefetch vs consume + loadInitialConfig/maybePrefetch guards
+  const appSource = fs.readFileSync(path.join(process.cwd(), 'public', 'app.js'), 'utf8');
+  assert.match(appSource, /let activePrefetchAbortController = null;/);
+  assert.match(appSource, /let activeConsumeAbortController = null;/);
+  assert.match(appSource, /if \(isPrefetch && activeConsumeAbortController\)\s*\{\s*return null;\s*\}/);
+  assert.match(
+    appSource,
+    /function maybePrefetchEphemeralToken\(\)\s*\{\s*if \(isStarting \|\| isRecording \|\| isReconnecting \|\| liveClientSession\)\s*\{\s*return null;\s*\}/
+  );
+
+  // 3. public/sales-context.js: reported-speech "bên em" rule
+  const sysInstr = buildSalesSystemInstruction({
+    companyName: 'NovaCRM',
+    register: 'b2b-formal',
+  });
+  assert.match(sysInstr, /even inside reported speech/i);
+  assert.match(sysInstr, /NEVER flip "bên em" to "you\/your team"/i);
+});
+
+
 

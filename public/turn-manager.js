@@ -589,6 +589,7 @@ export function createTokenPrefetcher({
   let inflight = null;
   let generation = 0;
   let requestSeq = 0;
+  let activeConsumeCount = 0;
 
   function normalizeCacheKey(key) {
     if (typeof key === 'string' && key.trim()) {
@@ -629,6 +630,7 @@ export function createTokenPrefetcher({
     key,
   } = {}) {
     if (typeof fetchToken !== 'function') return null;
+    if (activeConsumeCount > 0) return null;
     const cacheKey = normalizeCacheKey(key);
     if (isEntryUsable(cached, profileId, cacheKey)) {
       return cached;
@@ -726,14 +728,20 @@ export function createTokenPrefetcher({
 
     const myGen = generation;
     const mySeq = ++requestSeq;
-    const data = await fetchToken({
-      profileId,
-      model,
-      salesContext,
-      contextSig,
-      key: cacheKey,
-      isPrefetch: false,
-    });
+    activeConsumeCount += 1;
+    let data;
+    try {
+      data = await fetchToken({
+        profileId,
+        model,
+        salesContext,
+        contextSig,
+        key: cacheKey,
+        isPrefetch: false,
+      });
+    } finally {
+      activeConsumeCount -= 1;
+    }
     if (!data?.token) {
       throw new Error('Không nhận được Ephemeral Token từ Server');
     }
