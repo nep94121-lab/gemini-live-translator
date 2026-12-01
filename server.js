@@ -11,6 +11,16 @@ import {
   stripLiveControlTokens,
 } from './filler-filter.js';
 import {
+  DEFAULT_SALES_CONTEXT,
+  buildLiveConnectConfig,
+  buildSalesSystemInstruction,
+  extractCustomVocabulary,
+  formatHistoryForClientContent,
+  normalizeSalesContext,
+} from './public/sales-context.js';
+import { createEphemeralLiveToken } from './api/ephemeral-token.js';
+import { translateSalesText } from './api/translate.js';
+import {
   createProfileStore,
   getExistingOwnerSession,
   getOrCreateOwnerSession,
@@ -42,23 +52,19 @@ export function createTranslatorServer(options = {}) {
     options.profileStore || createProfileStore(options.profileStoreOptions || {});
   const createEphemeralTokenFn =
     options.createEphemeralTokenFn ||
-    (async ({ activeKey }) => {
-      const client = new GoogleGenAI({
-        apiKey: activeKey,
-        vertexai: false,
-        httpOptions: { apiVersion: 'v1alpha' },
-      });
-      const token = await client.authTokens.create({
-        config: {
-          uses: 50,
-        },
-      });
-      return token?.name || null;
-    });
+    (async ({ activeKey }) => createEphemeralLiveToken(activeKey));
+  const translateFn = options.translateFn || null;
+  const createGoogleGenAI =
+    options.createGoogleGenAI || ((cfg) => new GoogleGenAI(cfg));
 
   const app = express();
   app.use(express.json());
   app.use(express.static(path.join(__dirname, 'public')));
+
+  app.get('/favicon.ico', (_req, res) => {
+    res.type('image/svg+xml');
+    res.sendFile(path.join(__dirname, 'public', 'favicon.svg'));
+  });
 
   app.get('/', (_req, res) => {
     res.sendFile(path.join(__dirname, 'public', 'index.html'));
@@ -277,6 +283,16 @@ export function createTranslatorServer(options = {}) {
       });
     }
 
+    const rawSalesContext = req.body?.salesContext ?? DEFAULT_SALES_CONTEXT;
+    const normalizedContext = normalizeSalesContext(rawSalesContext);
+    const isTranslatePreview = String(model).includes('translate');
+    const systemInstruction = buildSalesSystemInstruction(normalizedContext, {
+      model,
+      isTranslatePreview,
+      mode: 'live',
+    });
+    const customVocabulary = extractCustomVocabulary(normalizedContext, 100);
+
     try {
       const tokenName = await createEphemeralTokenFn({
         activeKey: resolved.apiKey,
@@ -284,16 +300,19 @@ export function createTranslatorServer(options = {}) {
         profileId: resolved.profileId,
         voiceGender: resolved.voiceGender,
         voiceName: resolved.voiceName,
+        salesContext: normalizedContext,
       });
       return res.json({
         token: tokenName,
         model,
+        apiVersion: 'v1beta',
         profileId: resolved.profileId,
         profileName: resolved.profileName,
         voiceGender: resolved.voiceGender,
         voiceName: resolved.voiceName,
         voiceLabel: resolved.voiceLabel,
-        systemInstruction: STRICT_TRANSLATOR_PROMPT,
+        systemInstruction,
+        customVocabulary,
       });
     } catch (err) {
       const cleanMsg = sanitizeSecretFromText(
@@ -315,7 +334,96 @@ export function createTranslatorServer(options = {}) {
     }
   });
 
+  app.post('/api/translate', async (req, res) => {
+    res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
+    const rawText = typeof req.body?.text === 'string' ? req.body.text.trim() : '';
+    if (!rawText) {
+      return res.status(400).json({ error: 'Vui lòng nhập nội dung cần dịch.' });
+    }
+    if (rawText.length > 2000) {
+      return res.status(400).json({ error: 'Nội dung quá dài (tối đa 2000 ký tự).' });
+    }
+
+    const session = getOrCreateOwnerSession(req, res, profileStore.sessionSecret);
+    const unlockedProfileIds = getUnlockedProfileIds(
+      req,
+      profileStore.sessionSecret
+    );
+    const profileId = req.body?.profileId || 'default';
+    const pin = req.body?.pin ?? null;
+    const requireDefaultUnlock = Boolean(
+      req.body?.requireUnlock || req.headers['x-glt-client'] === 'web'
+    );
+
+    let resolved;
+    try {
+      resolved = await profileStore.resolveProfileApiKey({
+        profileId,
+        ownerProofHash: session.ownerProofHash,
+        unlockedProfileIds,
+        pin,
+        requireDefaultUnlock,
+        defaultServerApiKey: apiKey,
+      });
+    } catch (err) {
+      const status = Number(err?.status) || 400;
+      return res.status(status).json({
+        error: err?.message || 'Không thể dùng hồ sơ đã chọn.',
+        profileId,
+        profileError: true,
+        requiresUnlock: Boolean(err?.requiresUnlock),
+      });
+    }
+
+    try {
+      const salesContext = normalizeSalesContext(
+        req.body?.salesContext ?? DEFAULT_SALES_CONTEXT
+      );
+      const history = Array.isArray(req.body?.history) ? req.body.history : [];
+      const filterFillers = req.body?.filterFillers !== false;
+      const result = translateFn
+        ? await translateFn({
+            apiKey: resolved.apiKey,
+            text: rawText,
+            salesContext,
+            history,
+            filterFillers,
+            profileId: resolved.profileId,
+          })
+        : await translateSalesText({
+            apiKey: resolved.apiKey,
+            text: rawText,
+            salesContext,
+            history,
+            filterFillers,
+          });
+      return res.status(200).json({
+        ...result,
+        profileId: resolved.profileId,
+        profileName: resolved.profileName,
+      });
+    } catch (err) {
+      const cleanMsg = sanitizeSecretFromText(
+        err?.message || 'Không thể dịch văn bản lúc này.',
+        resolved.apiKey
+      );
+      if (resolved.isCustomProfile) {
+        return res.status(502).json({
+          error: `Khóa API của hồ sơ "${resolved.profileName}" không hợp lệ hoặc gặp sự cố (${cleanMsg}).`,
+          profileId: resolved.profileId,
+          profileName: resolved.profileName,
+          profileError: true,
+        });
+      }
+      return res.status(502).json({
+        error: cleanMsg,
+      });
+    }
+  });
+
   const server = http.createServer(app);
+  server.keepAliveTimeout = 65_000;
+  server.headersTimeout = 66_000;
   const wss = new WebSocketServer({
     server,
     path: '/ws/live',
@@ -326,39 +434,13 @@ export function createTranslatorServer(options = {}) {
     let geminiSession = null;
     let filterFillersEnabled = true;
     let pendingQueue = [];
-    let rollingQueue = [];
     let isSessionReady = false;
-    let isGeneratingTurn = false;
-    let generationGuardTimer = null;
+    let sawTurnCompleteInProgress = false;
+    let activeApiKey = apiKey;
+    let wsClosed = false;
+    let connectAttemptSeq = 0;
     const wsOwnerSession = getExistingOwnerSession(req, profileStore.sessionSecret);
     const wsUnlockedIds = getUnlockedProfileIds(req, profileStore.sessionSecret);
-
-    const clearGenerationGuard = () => {
-      if (generationGuardTimer) {
-        clearTimeout(generationGuardTimer);
-        generationGuardTimer = null;
-      }
-    };
-
-    const markGenerating = () => {
-      isGeneratingTurn = true;
-      clearGenerationGuard();
-      generationGuardTimer = setTimeout(() => {
-        isGeneratingTurn = false;
-        flushRollingQueue();
-      }, 6500);
-    };
-
-    const flushRollingQueue = () => {
-      if (!geminiSession || !isSessionReady || isGeneratingTurn) return;
-      while (rollingQueue.length > 0 && !isGeneratingTurn) {
-        const nextPayload = rollingQueue.shift();
-        geminiSession.sendRealtimeInput(nextPayload);
-        if (nextPayload.text || nextPayload.audioStreamEnd) {
-          markGenerating();
-        }
-      }
-    };
 
     const sendToClient = (payload) => {
       if (ws.readyState === ws.OPEN) {
@@ -375,14 +457,13 @@ export function createTranslatorServer(options = {}) {
       }
 
       if (msg.type === 'start') {
+        const attemptId = ++connectAttemptSeq;
         const profileId = msg.profileId || 'default';
         const model = msg.model || DEFAULT_MODEL;
         filterFillersEnabled = msg.filterFillers !== false;
         isSessionReady = false;
-        isGeneratingTurn = false;
-        clearGenerationGuard();
+        sawTurnCompleteInProgress = false;
         pendingQueue = [];
-        rollingQueue = [];
 
         let resolved;
         try {
@@ -394,11 +475,18 @@ export function createTranslatorServer(options = {}) {
             requireDefaultUnlock: Boolean(msg.requireUnlock),
             defaultServerApiKey: apiKey,
           });
+          activeApiKey = resolved.apiKey || apiKey;
         } catch (err) {
-          sendToClient({
-            type: 'error',
-            message: err?.message || 'Không thể dùng hồ sơ API đã chọn.',
-          });
+          if (!wsClosed && attemptId === connectAttemptSeq) {
+            sendToClient({
+              type: 'error',
+              message: err?.message || 'Không thể dùng hồ sơ API đã chọn.',
+            });
+          }
+          return;
+        }
+
+        if (wsClosed || attemptId !== connectAttemptSeq) {
           return;
         }
 
@@ -411,7 +499,7 @@ export function createTranslatorServer(options = {}) {
           }
 
           // Bắt buộc chỉ định apiVersion: 'v1beta' để tránh lỗi 404 trên Live WebSocket endpoint
-          const ai = new GoogleGenAI({
+          const ai = createGoogleGenAI({
             apiKey: resolved.apiKey,
             vertexai: false,
             httpOptions: { apiVersion: 'v1beta' },
@@ -430,44 +518,68 @@ export function createTranslatorServer(options = {}) {
           };
 
           const isTranslateModel = model.includes('translate');
-          const liveConfig = isTranslateModel
-            ? {
-                responseModalities: [Modality.AUDIO],
-                speechConfig,
-                realtimeInputConfig,
-                inputAudioTranscription: {},
-                outputAudioTranscription: {},
-                translationConfig: {
-                  targetLanguageCode: 'en',
-                  echoTargetLanguage: false,
-                },
-              }
-            : {
-                responseModalities: [Modality.AUDIO],
-                speechConfig,
-                realtimeInputConfig,
-                systemInstruction: {
-                  parts: [{ text: STRICT_TRANSLATOR_PROMPT }],
-                },
-                inputAudioTranscription: {},
-                outputAudioTranscription: {},
-                contextWindowCompression: {
-                  slidingWindow: {},
-                },
-                sessionResumption: {},
-              };
-
-          geminiSession = await ai.live.connect({
+          const isExtendedThinkingModel = model.includes('extended-thinking');
+          const salesContext = normalizeSalesContext(
+            msg.salesContext ?? DEFAULT_SALES_CONTEXT
+          );
+          const customVocabulary = extractCustomVocabulary(salesContext, 100);
+          const historyTurns = Array.isArray(msg.history) ? msg.history : [];
+          const resumptionHandle =
+            typeof msg.resumptionHandle === 'string' && msg.resumptionHandle.trim()
+              ? msg.resumptionHandle.trim()
+              : null;
+          const systemInstructionText = buildSalesSystemInstruction(salesContext, {
             model,
-            config: liveConfig,
-            callbacks: {
-              onopen: () => {},
-              onmessage: (response) => {
-                const content = response?.serverContent;
-                if (!content) return;
+            isTranslatePreview: isTranslateModel,
+            mode: 'live',
+            recentHistory: isTranslateModel ? historyTurns : [],
+          });
+
+          const buildLiveConfig = ({
+            includeVocabulary = true,
+            includeResumption = true,
+            includeThinking = isExtendedThinkingModel,
+          } = {}) =>
+            buildLiveConnectConfig({
+              model,
+              responseModalities: [Modality.AUDIO],
+              speechConfig,
+              realtimeInputConfig,
+              systemInstructionText,
+              customVocabulary,
+              activeHandle: resumptionHandle,
+              includeVocabulary,
+              includeResumption,
+              includeThinking,
+            });
+
+          let connectedSession = null;
+          const callbacks = {
+            onopen: () => {
+              if (wsClosed || attemptId !== connectAttemptSeq) return;
+            },
+            onmessage: (response) => {
+              if (wsClosed || attemptId !== connectAttemptSeq) return;
+              if (response?.sessionResumptionUpdate) {
+                const upd = response.sessionResumptionUpdate;
+                sendToClient({
+                  type: 'session_resumption',
+                  resumable: Boolean(upd.resumable),
+                  newHandle: upd.newHandle || null,
+                  serverTimestamp: Date.now(),
+                });
+              }
+              if (response?.goAway) {
+                sendToClient({
+                  type: 'go_away',
+                  timeLeft: response.goAway.timeLeft || null,
+                  serverTimestamp: Date.now(),
+                });
+              }
+              const content = response?.serverContent;
+              if (!content) return;
 
                 if (content.modelTurn?.parts) {
-                  if (!isGeneratingTurn) markGenerating();
                   for (const part of content.modelTurn.parts) {
                     if (part.inlineData?.data) {
                       sendToClient({
@@ -512,7 +624,6 @@ export function createTranslatorServer(options = {}) {
                     content.outputTranscription.text
                   );
                   if (cleanOut) {
-                    if (!isGeneratingTurn) markGenerating();
                     sendToClient({
                       type: 'output_transcription',
                       text: cleanOut,
@@ -522,25 +633,46 @@ export function createTranslatorServer(options = {}) {
                 }
 
                 if (content.interrupted === true) {
+                  sawTurnCompleteInProgress = false;
                   sendToClient({
                     type: 'interrupted',
                     serverTimestamp: Date.now(),
                   });
                 }
 
-                if (content.turnComplete === true) {
-                  isGeneratingTurn = false;
-                  clearGenerationGuard();
+                const normInteractionStatus = String(
+                  content.interactionStatus || ''
+                ).toUpperCase();
+                const isTurnCompleteFlag = content.turnComplete === true;
+                if (
+                  isTurnCompleteFlag &&
+                  normInteractionStatus === 'IN_PROGRESS'
+                ) {
+                  sawTurnCompleteInProgress = true;
                   sendToClient({
-                    type: 'turn_complete',
+                    type: 'interaction_status',
+                    interactionStatus: 'IN_PROGRESS',
+                    turnComplete: true,
                     serverTimestamp: Date.now(),
                   });
-                  flushRollingQueue();
+                } else if (
+                  (isTurnCompleteFlag &&
+                    normInteractionStatus !== 'IN_PROGRESS') ||
+                  (!isTurnCompleteFlag &&
+                    sawTurnCompleteInProgress &&
+                    normInteractionStatus === 'IDLE')
+                ) {
+                  sawTurnCompleteInProgress = false;
+                  sendToClient({
+                    type: 'turn_complete',
+                    interactionStatus: normInteractionStatus || null,
+                    serverTimestamp: Date.now(),
+                  });
                 }
               },
               onerror: (err) => {
-                isGeneratingTurn = false;
-                clearGenerationGuard();
+                if (wsClosed || attemptId !== connectAttemptSeq) return;
+                sawTurnCompleteInProgress = false;
                 sendToClient({
                   type: 'error',
                   message: sanitizeSecretFromText(
@@ -550,17 +682,87 @@ export function createTranslatorServer(options = {}) {
                 });
               },
               onclose: (evt) => {
+                if (wsClosed || attemptId !== connectAttemptSeq) return;
+                if (geminiSession && geminiSession !== connectedSession) return;
                 isSessionReady = false;
-                isGeneratingTurn = false;
-                clearGenerationGuard();
+                sawTurnCompleteInProgress = false;
                 sendToClient({
                   type: 'status',
                   status: 'closed',
                   reason: evt?.reason || '',
                 });
               },
-            },
-          });
+          };
+
+          try {
+            connectedSession = await ai.live.connect({
+              model,
+              config: buildLiveConfig({
+                includeVocabulary: true,
+                includeResumption: !isTranslateModel || Boolean(resumptionHandle),
+                includeThinking: isExtendedThinkingModel,
+              }),
+              callbacks,
+            });
+          } catch (connectErr) {
+            if (wsClosed || attemptId !== connectAttemptSeq) {
+              return;
+            }
+            const msgLower = String(connectErr?.message || '').toLowerCase();
+            const isThinkingSpecifiedErr =
+              msgLower.includes('thinking') &&
+              msgLower.includes('must be specified');
+            const isRetryableConfigErr =
+              msgLower.includes('invalid') ||
+              msgLower.includes('unsupported') ||
+              msgLower.includes('vocabulary') ||
+              msgLower.includes('resumption') ||
+              msgLower.includes('compression') ||
+              msgLower.includes('argument') ||
+              msgLower.includes('thinking');
+            if (isRetryableConfigErr) {
+              const keepThinking =
+                isExtendedThinkingModel &&
+                (isThinkingSpecifiedErr || !msgLower.includes('thinking'));
+              connectedSession = await ai.live.connect({
+                model,
+                config: buildLiveConfig({
+                  includeVocabulary: false,
+                  includeResumption: false,
+                  includeThinking: keepThinking,
+                }),
+                callbacks,
+              });
+            } else {
+              throw connectErr;
+            }
+          }
+
+          if (wsClosed || attemptId !== connectAttemptSeq) {
+            if (connectedSession) {
+              try {
+                await connectedSession.close();
+              } catch {}
+            }
+            if (wsClosed) {
+              pendingQueue = [];
+            }
+            return;
+          }
+
+          geminiSession = connectedSession;
+
+          if (!isTranslateModel && !resumptionHandle && historyTurns.length > 0) {
+            const formattedHistory = formatHistoryForClientContent(historyTurns, 8);
+            if (formattedHistory.length > 0) {
+              try {
+                geminiSession.sendClientContent({
+                  turns: formattedHistory,
+                  turnComplete: false,
+                });
+              } catch {}
+            }
+          }
 
           if (!isSessionReady) {
             isSessionReady = true;
@@ -576,21 +778,22 @@ export function createTranslatorServer(options = {}) {
           }
 
           for (const item of pendingQueue) {
-            rollingQueue.push(item);
+            geminiSession.sendRealtimeInput(item);
           }
           pendingQueue = [];
-          flushRollingQueue();
         } catch (err) {
-          const cleanErr = sanitizeSecretFromText(
-            String(err?.message || err),
-            resolved.apiKey
-          );
-          sendToClient({
-            type: 'error',
-            message: resolved.isCustomProfile
-              ? `Khóa API của hồ sơ "${resolved.profileName}" không hợp lệ hoặc đã hết hạn mức: ${cleanErr}`
-              : `Lỗi kết nối: ${cleanErr}`,
-          });
+          if (!wsClosed && attemptId === connectAttemptSeq) {
+            const cleanErr = sanitizeSecretFromText(
+              String(err?.message || err),
+              resolved.apiKey
+            );
+            sendToClient({
+              type: 'error',
+              message: resolved.isCustomProfile
+                ? `Khóa API của hồ sơ "${resolved.profileName}" không hợp lệ hoặc đã hết hạn mức: ${cleanErr}`
+                : `Lỗi kết nối: ${cleanErr}`,
+            });
+          }
         }
         return;
       }
@@ -607,14 +810,7 @@ export function createTranslatorServer(options = {}) {
           pendingQueue.push(payload);
           return;
         }
-        if (isGeneratingTurn) {
-          rollingQueue.push(payload);
-          return;
-        }
         geminiSession.sendRealtimeInput(payload);
-        if (payload.text || payload.audioStreamEnd) {
-          markGenerating();
-        }
       };
 
       try {
@@ -650,27 +846,33 @@ export function createTranslatorServer(options = {}) {
           });
           sendOrQueue({ text: cleaned });
         } else if (msg.type === 'stop') {
-          clearGenerationGuard();
-          isGeneratingTurn = false;
+          connectAttemptSeq += 1;
+          sawTurnCompleteInProgress = false;
           if (geminiSession) {
-            geminiSession.close();
+            try {
+              geminiSession.close();
+            } catch {}
             geminiSession = null;
           }
           isSessionReady = false;
           pendingQueue = [];
-          rollingQueue = [];
+          activeApiKey = apiKey;
         }
       } catch (err) {
         sendToClient({
           type: 'error',
-          message: err?.message || 'Lỗi gửi dữ liệu tới Gemini Live API',
+          message: sanitizeSecretFromText(
+            err?.message || 'Lỗi gửi dữ liệu tới Gemini Live API',
+            activeApiKey
+          ),
         });
       }
     });
 
     ws.on('close', () => {
-      clearGenerationGuard();
-      isGeneratingTurn = false;
+      wsClosed = true;
+      connectAttemptSeq += 1;
+      sawTurnCompleteInProgress = false;
       if (geminiSession) {
         try {
           geminiSession.close();
@@ -679,7 +881,7 @@ export function createTranslatorServer(options = {}) {
       }
       isSessionReady = false;
       pendingQueue = [];
-      rollingQueue = [];
+      activeApiKey = apiKey;
     });
   });
 

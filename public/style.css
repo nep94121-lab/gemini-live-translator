@@ -11,8 +11,8 @@
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 body{margin:0}
-button,input,select{font:inherit}
-button,a,input,select,summary{-webkit-tap-highlight-color:transparent}
+button,input,select,textarea{font:inherit}
+button,a,input,select,textarea,summary{-webkit-tap-highlight-color:transparent}
 button{cursor:pointer}
 button:disabled{cursor:default;opacity:.4}
 button{touch-action:manipulation}
@@ -225,6 +225,8 @@ select option{background:var(--yellow);color:var(--blue)}
 .source-transcript [data-vn-state=translated] .utterance-state-label{font-size:11px}
 .source-transcript [data-vn-state=translating]{color:var(--paper);font-size:.82em;line-height:1.35}
 .source-transcript [data-vn-state=translating] .utterance-state-label{color:var(--yellow)}
+.source-transcript [data-vn-state=error]{color:var(--error);font-size:.82em;line-height:1.35}
+.source-transcript [data-vn-state=error] .utterance-state-label{color:var(--error)}
 .vn-pending-box{border:1.5px solid var(--yellow);padding:0;margin-top:6px}
 .vn-live-buffer{min-width:0}
 .live-buffer-label{display:flex;align-items:center;gap:8px;width:fit-content;max-width:100%;min-height:28px;background:var(--yellow);color:var(--blue);padding:5px 10px;font-size:10px;line-height:1.45;font-weight:800;letter-spacing:.025em;text-transform:uppercase}
@@ -243,7 +245,10 @@ select option{background:var(--yellow);color:var(--blue)}
 .target-transcript [data-en-state=speaking]{border-left:4px solid var(--blue)!important;padding-left:15px!important}
 .target-transcript [data-en-state=speaking] .utterance-state-label{background:var(--blue);color:var(--yellow);padding:5px 7px;margin-left:-15px}
 .target-transcript [data-en-state=speaking] .utterance-text{display:block;max-width:29ch;font-size:clamp(25px,3.15vw,43px);font-weight:800;line-height:1.17;letter-spacing:-.055em}
-.word-spoken{color:var(--blue)}.word-active{background:var(--blue);color:var(--yellow);box-decoration-break:clone;-webkit-box-decoration-break:clone;padding:0 .09em}.word-upcoming{color:rgb(24 55 232 / .52)}
+.word-spoken,.word-active,.word-upcoming{padding:0 .06em;box-decoration-break:clone;-webkit-box-decoration-break:clone;transition:background-color .08s linear,color .08s linear}
+.word-spoken{color:var(--blue)}
+.word-active{background:var(--blue);color:var(--yellow)}
+.word-upcoming{color:rgb(24 55 232 / .52)}
 .target-transcript [data-en-state=queued]{border:1px dashed var(--blue)!important;background:var(--paper);padding:11px 13px!important}
 .target-transcript [data-en-state=queued] .utterance-text{display:block;max-width:40ch;font-size:clamp(17px,1.8vw,23px);font-weight:600;line-height:1.38;letter-spacing:-.035em}
 .translation-note{margin:12px 0 16px}
@@ -251,4 +256,25 @@ select option{background:var(--yellow);color:var(--blue)}
 @media(min-width:850px){.source-transcript{max-height:250px}.vn-live-buffer p{font-size:clamp(24px,2.5vw,34px)}.target-transcript{max-height:465px}.playback-banner{margin:-22px 0 16px}.target-panel{padding-top:34px}.target-head{margin-bottom:20px}.translation-note{margin-bottom:22px}}
 @media(max-width:849px){.source-panel{padding-bottom:40px}.target-panel{padding-top:22px}.target-head{margin-bottom:12px}.target-transcript{max-height:360px}.target-transcript .utterance-item+.utterance-item{margin-top:11px}.vn-live-buffer p{padding:10px 12px 12px}.source-transcript .utterance-item+.utterance-item{margin-top:10px;padding-top:10px}.input-meter{margin-top:10px}.profile-switcher{margin-top:0}}
 @media(prefers-reduced-motion:reduce){.record-tick,.typing-cursor,.playback-bars i{animation:none!important}}
+
+/* Sales context collapsible drawer · Swiss Poster */
+.sales-context-details{border-top:1px solid var(--line)}
+.sales-context-details summary{width:100%;justify-content:space-between;flex-wrap:wrap;gap:8px 12px}
+.sales-context-tag{font-size:10px;font-weight:600;padding:3px 7px;border:1px solid var(--blue);background:var(--paper);color:var(--blue);margin-right:auto}
+.sales-context-body{display:grid;gap:12px;padding-bottom:14px}
+.sales-context-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
+.sales-context-field{display:grid;gap:6px;min-width:0}
+.sales-context-field .field-label{margin:0;font-size:11px;font-weight:600}
+.sales-context-field input,.sales-context-field textarea,.sales-context-field select{width:100%;min-width:0;padding:10px 11px;border:1px solid var(--blue);background:transparent;color:var(--blue);font-size:12px}
+.sales-context-field input::placeholder,.sales-context-field textarea::placeholder{color:var(--blue);opacity:.62}
+.sales-context-field textarea{resize:vertical;min-height:58px;line-height:1.45}
+.sales-direction-options{display:grid;grid-template-columns:1fr 1fr}
+.sales-direction-options button{min-height:44px;padding:8px 10px;border:1px solid var(--blue);background:var(--yellow);color:var(--blue);font-size:12px;font-weight:600;transition:background-color .16s ease,color .16s ease}
+.sales-direction-options button+button{border-left:0}
+.sales-direction-options button[aria-pressed=true]{background:var(--blue);color:var(--yellow)}
+.sales-context-hint{margin:2px 0 0;opacity:.85}
+.sales-context-actions{display:flex;flex-wrap:wrap;gap:8px;padding-top:4px}
+@media(min-width:850px){.sales-context-grid{grid-template-columns:1fr 1.35fr}}
+@media(hover:hover){.sales-direction-options button:hover:not([aria-pressed=true]){background:var(--blue);color:var(--yellow)}}
+
 *{border-radius:0!important;box-shadow:none!important;background-image:none!important;text-shadow:none!important}

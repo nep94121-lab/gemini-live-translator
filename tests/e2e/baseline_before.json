@@ -1,0 +1,2608 @@
+{
+  "meta": {
+    "timestamp": "2026-11-28T11:43:06.484Z",
+    "baseUrl": "https://gemini-live-translator-five.vercel.app",
+    "isLiveTarget": true,
+    "strict": false,
+    "tiersRequested": [
+      "4"
+    ],
+    "initialLoadMs": 1929,
+    "featuresCataloged": 10
+  },
+  "capabilityProbe": {
+    "salesContextUi": false,
+    "salesRegisterSelect": false,
+    "glossaryInput": false,
+    "directionToggle": false,
+    "sessionResumptionMarker": false,
+    "apiTranslateEndpoint": false,
+    "translatePreviewTextSupport": false,
+    "sessionResumptionUiOrTelemetry": false,
+    "micTimeoutGuard": false
+  },
+  "initialTelemetry": {
+    "consoleErrors": [
+      {
+        "ts": 1795865785552,
+        "text": "Failed to load resource: the server responded with a status of 404 ()"
+      },
+      {
+        "ts": 1795865785795,
+        "text": "Failed to load resource: the server responded with a status of 404 ()"
+      }
+    ],
+    "pageErrors": [],
+    "httpErrors": [
+      {
+        "ts": 1795865785551,
+        "status": 404,
+        "url": "https://gemini-live-translator-five.vercel.app/api/translate"
+      }
+    ]
+  },
+  "tiers": {
+    "tier4": {
+      "summary": {
+        "scenarioCount": 7,
+        "turnCount": 42,
+        "strictPassedScenarios": 0,
+        "fakeMicProbeCount": 5
+      },
+      "scenarios": [
+        {
+          "id": "S1",
+          "title": "B2B SaaS Discovery & Value Pitch (Anaphora & Topic Continuity)",
+          "complexity": "High",
+          "features": [
+            "F1",
+            "F4",
+            "F5",
+            "F7"
+          ],
+          "salesContext": {
+            "companyName": "NovaCRM",
+            "productSummary": "B2B Sales CRM & Pipeline Automation",
+            "targetAudience": "Anh Minh (Sales Director)",
+            "register": "polite-b2b",
+            "glossaryTerms": "NovaCRM, Enterprise, pipeline, Excel"
+          },
+          "loadMs": 1772,
+          "unlockMs": 1739,
+          "avgFirstByteMs": 655,
+          "avgTotalTurnMs": 7229,
+          "stuckCardCount": 0,
+          "emptyTurnCount": 0,
+          "copyOk": true,
+          "copiedLength": 661,
+          "telemetry": {
+            "consoleErrors": [
+              {
+                "ts": 1795865794644,
+                "text": "Failed to load resource: the server responded with a status of 404 ()"
+              }
+            ],
+            "pageErrors": [],
+            "httpErrors": []
+          },
+          "defects": [],
+          "passedStrict": false,
+          "turns": [
+            {
+              "turn": 1,
+              "speaker": "sales",
+              "vi": "Chào anh Minh, bên em là NovaCRM, hôm nay em xin phép trình bày nhanh gói Enterprise quản lý đội sale ạ.",
+              "expectNotes": "Introduces NovaCRM Enterprise package for sales team management.",
+              "vnCaptured": "Chào anh Minh, bên em là NovaCRM, hôm nay em xin phép trình bày nhanh gói Enterprise quản lý đội sale ạ.",
+              "en": "Hello Mr. Minh, we are NovaCRM. Today, I would like to briefly present our Enterprise package for sales team management.",
+              "enState": "played",
+              "stuckCard": false,
+              "timedOut": false,
+              "errorTriggered": false,
+              "firstByteMs": 729,
+              "totalTurnMs": 8698,
+              "wallMs": 11884,
+              "queueWaitMs": 3186,
+              "pendingHiddenAfter": true,
+              "pendingTextAfter": "",
+              "audioContextStates": [
+                "running"
+              ]
+            },
+            {
+              "turn": 2,
+              "speaker": "sales",
+              "vi": "Điểm mạnh nhất của gói đó là tự động chia lead theo khu vực và nhắc lịch chăm sóc khách hàng.",
+              "expectNotes": "Anaphora: \"gói đó\" refers to the Enterprise package.",
+              "vnCaptured": "Điểm mạnh nhất của gói đó là tự động chia lead theo khu vực và nhắc lịch chăm sóc khách hàng.",
+              "en": "The strongest point of that package is automatically assigning leads by region and reminding you of customer care schedules.",
+              "enState": "played",
+              "stuckCard": false,
+              "timedOut": false,
+              "errorTriggered": false,
+              "firstByteMs": 692,
+              "totalTurnMs": 8168,
+              "wallMs": 8248,
+              "queueWaitMs": 80,
+              "pendingHiddenAfter": true,
+              "pendingTextAfter": "",
+              "audioContextStates": [
+                "running"
+              ]
+            },
+            {
+              "turn": 3,
+              "speaker": "sales",
+              "vi": "Ngoài ra giải pháp này còn đồng bộ thẳng với tổng đài và email công ty anh nữa.",
+              "expectNotes": "Anaphora: \"giải pháp này\" refers to NovaCRM Enterprise; \"công ty anh\" = your company.",
+              "vnCaptured": "Ngoài ra giải pháp này còn đồng bộ thẳng với tổng đài và email công ty anh nữa.",
+              "en": "Furthermore, this solution directly syncs with your company's call center and email.",
+              "enState": "played",
+              "stuckCard": false,
+              "timedOut": false,
+              "errorTriggered": false,
+              "firstByteMs": 663,
+              "totalTurnMs": 5659,
+              "wallMs": 5737,
+              "queueWaitMs": 78,
+              "pendingHiddenAfter": true,
+              "pendingTextAfter": "",
+              "audioContextStates": [
+                "running"
+              ]
+            },
+            {
+              "turn": 4,
+              "speaker": "sales",
+              "vi": "Dữ liệu khách hàng hiện có từ file Excel bên anh cứ gửi qua, đội kỹ thuật bên em import miễn phí trong 24 giờ.",
+              "expectNotes": "\"existing customer data\" (better than \"old\"), 24 hours, free import.",
+              "vnCaptured": "Dữ liệu khách hàng hiện có từ file Excel bên anh cứ gửi qua, đội kỹ thuật bên em import miễn phí trong 24 giờ.",
+              "en": "You can just send your existing customer data from an Excel file, and our technical team will import it for free within twenty-four hours.",
+              "enState": "played",
+              "stuckCard": false,
+              "timedOut": false,
+              "errorTriggered": false,
+              "firstByteMs": 536,
+              "totalTurnMs": 8101,
+              "wallMs": 8177,
+              "queueWaitMs": 76,
+              "pendingHiddenAfter": true,
+              "pendingTextAfter": "",
+              "audioContextStates": [
+                "running"
+              ]
+            },
+            {
+              "turn": 5,
+              "speaker": "sales",
+              "vi": "Nhờ vậy đội mình có thể dùng thử trên số liệu thật ngay từ tuần đầu tiên.",
+              "expectNotes": "\"đội mình\" = your team (in sales context addressing Anh Minh).",
+              "vnCaptured": "Nhờ vậy đội mình có thể dùng thử trên số liệu thật ngay từ tuần đầu tiên.",
+              "en": "This allows your team to test the system with real data right from the first week.",
+              "enState": "played",
+              "stuckCard": false,
+              "timedOut": false,
+              "errorTriggered": false,
+              "firstByteMs": 592,
+              "totalTurnMs": 5587,
+              "wallMs": 5690,
+              "queueWaitMs": 103,
+              "pendingHiddenAfter": true,
+              "pendingTextAfter": "",
+              "audioContextStates": [
+                "running"
+              ]
+            },
+            {
+              "turn": 6,
+              "speaker": "sales",
+              "vi": "Anh Minh cho em hỏi hiện tại bên anh đang gặp vướng nhất ở khâu nào trong quy trình chốt đơn ạ?",
+              "expectNotes": "Polite discovery question; does NOT answer it.",
+              "vnCaptured": "Anh Minh cho em hỏi hiện tại bên anh đang gặp vướng nhất ở khâu nào trong quy trình chốt đơn ạ?",
+              "en": "Mr. Minh, may I ask which stage of your sales closing process is currently causing the most difficulty?",
+              "enState": "played",
+              "stuckCard": false,
+              "timedOut": false,
+              "errorTriggered": false,
+              "firstByteMs": 719,
+              "totalTurnMs": 7160,
+              "wallMs": 7227,
+              "queueWaitMs": 67,
+              "pendingHiddenAfter": true,
+              "pendingTextAfter": "",
+              "audioContextStates": [
+                "running"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "S2",
+          "title": "Pricing, Discounts & VND Currency Fidelity",
+          "complexity": "High",
+          "features": [
+            "F1",
+            "F2",
+            "F5",
+            "F7"
+          ],
+          "salesContext": {
+            "companyName": "NovaCRM",
+            "productSummary": "B2B CRM Subscriptions",
+            "targetAudience": "Purchasing Manager",
+            "register": "polite-b2b",
+            "glossaryTerms": "VND, VAT, quarterly, annually"
+          },
+          "loadMs": 1734,
+          "unlockMs": 326,
+          "avgFirstByteMs": 588,
+          "avgTotalTurnMs": 6537,
+          "stuckCardCount": 0,
+          "emptyTurnCount": 0,
+          "copyOk": true,
+          "copiedLength": 551,
+          "telemetry": {
+            "consoleErrors": [
+              {
+                "ts": 1795865864439,
+                "text": "Failed to load resource: the server responded with a status of 404 ()"
+              }
+            ],
+            "pageErrors": [],
+            "httpErrors": []
+          },
+          "defects": [],
+          "passedStrict": false,
+          "turns": [
+            {
+              "turn": 1,
+              "speaker": "sales",
+              "vi": "Hiện tại gói Enterprise bên em niêm yết 15 triệu đồng một năm cho 10 tài khoản.",
+              "expectNotes": "Explicit 15 million VND per year for 10 accounts.",
+              "vnCaptured": "Hiện tại gói Enterprise bên em niêm yết 15 triệu đồng một năm cho 10 tài khoản.",
+              "en": "Our Enterprise plan is currently listed at 15 million VND per year for 10 accounts.",
+              "enState": "played",
+              "stuckCard": false,
+              "timedOut": false,
+              "errorTriggered": false,
+              "firstByteMs": 766,
+              "totalTurnMs": 6437,
+              "wallMs": 9307,
+              "queueWaitMs": 2870,
+              "pendingHiddenAfter": true,
+              "pendingTextAfter": "",
+              "audioContextStates": [
+                "running"
+              ]
+            },
+            {
+              "turn": 2,
+              "speaker": "sales",
+              "vi": "Nếu bên anh đăng ký trong tháng này thì bên em ưu đãi chiết khấu 20%, chỉ còn 12 triệu VND một năm thôi ạ.",
+              "expectNotes": "20% discount, explicit 12 million VND per year (must NOT drop VND).",
+              "vnCaptured": "Nếu bên anh đăng ký trong tháng này thì bên em ưu đãi chiết khấu 20%, chỉ còn 12 triệu VND một năm thôi ạ.",
+              "en": "If you sign up this month, we offer a 20% discount, making it only 12 million VND per year.",
+              "enState": "played",
+              "stuckCard": false,
+              "timedOut": false,
+              "errorTriggered": false,
+              "firstByteMs": 632,
+              "totalTurnMs": 7066,
+              "wallMs": 7162,
+              "queueWaitMs": 96,
+              "pendingHiddenAfter": true,
+              "pendingTextAfter": "",
+              "audioContextStates": [
+                "running"
+              ]
+            },
+            {
+              "turn": 3,
+              "speaker": "sales",
+              "vi": "Trường hợp công ty anh mở rộng thêm người dùng lẻ thì phí là 500.000 VND mỗi tháng cho một tài khoản.",
+              "expectNotes": "500,000 VND per month per additional user.",
+              "vnCaptured": "Trường hợp công ty anh mở rộng thêm người dùng lẻ thì phí là 500.000 VND mỗi tháng cho một tài khoản.",
+              "en": "If your company expands by adding individual users, the fee is 500,000 VND per month per account.",
+              "enState": "played",
+              "stuckCard": false,
+              "timedOut": false,
+              "errorTriggered": false,
+              "firstByteMs": 670,
+              "totalTurnMs": 7499,
+              "wallMs": 7558,
+              "queueWaitMs": 59,
+              "pendingHiddenAfter": true,
+              "pendingTextAfter": "",
+              "audioContextStates": [
+                "running"
+              ]
+            },
+            {
+              "turn": 4,
+              "speaker": "sales",
+              "vi": "Nếu bên anh lấy đủ 30 tài khoản trong một năm thì tổng thanh toán là 36 triệu VND đã bao gồm VAT.",
+              "expectNotes": "30 accounts, 1 year, total 36 million VND VAT included.",
+              "vnCaptured": "Nếu bên anh lấy đủ 30 tài khoản trong một năm thì tổng thanh toán là 36 triệu VND đã bao gồm VAT.",
+              "en": "If you get 30 accounts for a year, the total payment is 36 million VND, including VAT.",
+              "enState": "played",
+              "stuckCard": false,
+              "timedOut": false,
+              "errorTriggered": false,
+              "firstByteMs": 506,
+              "totalTurnMs": 7114,
+              "wallMs": 7177,
+              "queueWaitMs": 63,
+              "pendingHiddenAfter": true,
+              "pendingTextAfter": "",
+              "audioContextStates": [
+                "running"
+              ]
+            },
+            {
+              "turn": 5,
+              "speaker": "sales",
+              "vi": "Về phương thức thanh toán, bên em hỗ trợ chia theo quý thay vì đóng một lần cả năm ạ.",
+              "expectNotes": "Quarterly installment option vs annual upfront.",
+              "vnCaptured": "Về phương thức thanh toán, bên em hỗ trợ chia theo quý thay vì đóng một lần cả năm ạ.",
+              "en": "Regarding the payment method, we support quarterly installments instead of paying for the whole year at once.",
+              "enState": "played",
+              "stuckCard": false,
+              "timedOut": false,
+              "errorTriggered": false,
+              "firstByteMs": 506,
+              "totalTurnMs": 6424,
+              "wallMs": 6497,
+              "queueWaitMs": 73,
+              "pendingHiddenAfter": true,
+              "pendingTextAfter": "",
+              "audioContextStates": [
+                "running"
+              ]
+            },
+            {
+              "turn": 6,
+              "speaker": "sales",
+              "vi": "Không biết mức ngân sách dự kiến bên anh cho quý này khoảng bao nhiêu triệu VND ạ?",
+              "expectNotes": "Polite budget question in million VND; interpreter only.",
+              "vnCaptured": "Không biết mức ngân sách dự kiến bên anh cho quý này khoảng bao nhiêu triệu VND ạ?",
+              "en": "What is your company's expected budget for this quarter in millions of VND?",
+              "enState": "played",
+              "stuckCard": false,
+              "timedOut": false,
+              "errorTriggered": false,
+              "firstByteMs": 449,
+              "totalTurnMs": 4683,
+              "wallMs": 4746,
+              "queueWaitMs": 63,
+              "pendingHiddenAfter": true,
+              "pendingTextAfter": "",
+              "audioContextStates": [
+                "running"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "S3",
+          "title": "Objection Handling, Vietnamese Fillers & Self-Correction",
+          "complexity": "High",
+          "features": [
+            "F1",
+            "F5",
+            "F8",
+            "F9"
+          ],
+          "salesContext": {
+            "companyName": "NovaCRM",
+            "productSummary": "SaaS Onboarding & Licensing",
+            "targetAudience": "Prospect evaluating cost",
+            "register": "polite-b2b",
+            "glossaryTerms": "onboarding, trial, 14-day"
+          },
+          "loadMs": 1316,
+          "unlockMs": 308,
+          "avgFirstByteMs": 659,
+          "avgTotalTurnMs": 6281,
+          "stuckCardCount": 0,
+          "emptyTurnCount": 0,
+          "copyOk": true,
+          "copiedLength": 530,
+          "telemetry": {
+            "consoleErrors": [
+              {
+                "ts": 1795865929932,
+                "text": "Failed to load resource: the server responded with a status of 404 ()"
+              }
+            ],
+            "pageErrors": [],
+            "httpErrors": []
+          },
+          "defects": [],
+          "passedStrict": false,
+          "turns": [
+            {
+              "turn": 1,
+              "speaker": "sales",
+              "vi": "À ừm, em hiểu là bên anh đang cân nhắc chi phí triển khai ban đầu hơi cao.",
+              "expectNotes": "Clean filler removal (\"À ừm\"); empathetic tone.",
+              "vnCaptured": "Em hiểu là bên anh đang cân nhắc chi phí triển khai ban đầu hơi cao.",
+              "en": "I understand you are considering the initial implementation cost, which is a bit high.",
+              "enState": "played",
+              "stuckCard": false,
+              "timedOut": false,
+              "errorTriggered": false,
+              "firstByteMs": 768,
+              "totalTurnMs": 5985,
+              "wallMs": 8205,
+              "queueWaitMs": 2220,
+              "pendingHiddenAfter": true,
+              "pendingTextAfter": "",
+              "audioContextStates": [
+                "running"
+              ]
+            },
+            {
+              "turn": 2,
+              "speaker": "sales",
+              "vi": "Thật ra bên em giảm... à không, bên em tặng thêm 2 tháng sử dụng miễn phí khi ký hợp đồng 1 năm.",
+              "expectNotes": "Self-correction resolved cleanly: drops retracted \"giảm\", keeps \"2 free months\".",
+              "vnCaptured": "Thật ra bên em giảm... không, bên em tặng thêm 2 tháng sử dụng miễn phí khi ký hợp đồng 1 năm.",
+              "en": "Actually, we offer two months of free use when you sign a one-year contract.",
+              "enState": "played",
+              "stuckCard": false,
+              "timedOut": false,
+              "errorTriggered": false,
+              "firstByteMs": 747,
+              "totalTurnMs": 5113,
+              "wallMs": 5181,
+              "queueWaitMs": 68,
+              "pendingHiddenAfter": true,
+              "pendingTextAfter": "",
+              "audioContextStates": [
+                "running"
+              ]
+            },
+            {
+              "turn": 3,
+              "speaker": "sales",
+              "vi": "Ờ, kiểu như vậy thì tính ra chi phí thực tế mỗi tháng của bên anh giảm gần 15% rồi ạ.",
+              "expectNotes": "Removes \"ờ, kiểu như\"; preserves ~15% effective monthly reduction.",
+              "vnCaptured": "Kiểu như vậy thì tính ra chi phí thực tế mỗi tháng của bên anh giảm gần 15% rồi ạ.",
+              "en": "This way, your actual monthly cost is reduced by nearly 15%.",
+              "enState": "played",
+              "stuckCard": false,
+              "timedOut": false,
+              "errorTriggered": false,
+              "firstByteMs": 752,
+              "totalTurnMs": 5546,
+              "wallMs": 5605,
+              "queueWaitMs": 59,
+              "pendingHiddenAfter": true,
+              "pendingTextAfter": "",
+              "audioContextStates": [
+                "running"
+              ]
+            },
+            {
+              "turn": 4,
+              "speaker": "sales",
+              "vi": "Còn phần đào tạo nhân viên thì... ừm... bên em miễn phí hoàn toàn 3 buổi hướng dẫn trực tiếp.",
+              "expectNotes": "Removes \"ừm\"; 3 free live training sessions.",
+              "vnCaptured": "Còn phần đào tạo nhân viên thì...... bên em miễn phí hoàn toàn 3 buổi hướng dẫn trực tiếp.",
+              "en": "And as for staff training, we provide three in-person training sessions completely free of charge.",
+              "enState": "played",
+              "stuckCard": false,
+              "timedOut": false,
+              "errorTriggered": false,
+              "firstByteMs": 569,
+              "totalTurnMs": 6575,
+              "wallMs": 6640,
+              "queueWaitMs": 65,
+              "pendingHiddenAfter": true,
+              "pendingTextAfter": "",
+              "audioContextStates": [
+                "running"
+              ]
+            },
+            {
+              "turn": 5,
+              "speaker": "sales",
+              "vi": "Và nếu dùng thử 14 ngày mà đội ngũ bên anh thấy chưa phù hợp thì bên em hoàn tiền 100%, không mất phí gì hết.",
+              "expectNotes": "14-day trial, 100% refund with zero fees.",
+              "vnCaptured": "Và nếu dùng thử 14 ngày mà đội ngũ bên anh thấy chưa phù hợp thì bên em hoàn tiền 100%, không mất phí gì hết.",
+              "en": "And if your team finds it unsuitable after the 14-day trial, we will refund 100% of your money with zero fees.",
+              "enState": "played",
+              "stuckCard": false,
+              "timedOut": false,
+              "errorTriggered": false,
+              "firstByteMs": 592,
+              "totalTurnMs": 8473,
+              "wallMs": 8543,
+              "queueWaitMs": 70,
+              "pendingHiddenAfter": true,
+              "pendingTextAfter": "",
+              "audioContextStates": [
+                "running"
+              ]
+            },
+            {
+              "turn": 6,
+              "speaker": "sales",
+              "vi": "Như vậy bên anh hoàn toàn yên tâm thử nghiệm trước khi quyết định mở rộng toàn công ty ạ.",
+              "expectNotes": "Reassuring closing sentence without fillers.",
+              "vnCaptured": "Như vậy bên anh hoàn toàn yên tâm thử nghiệm trước khi quyết định mở rộng toàn công ty ạ.",
+              "en": "So you can completely rest assured testing it before deciding to roll it out company-wide.",
+              "enState": "played",
+              "stuckCard": false,
+              "timedOut": false,
+              "errorTriggered": false,
+              "firstByteMs": 525,
+              "totalTurnMs": 5991,
+              "wallMs": 6062,
+              "queueWaitMs": 71,
+              "pendingHiddenAfter": true,
+              "pendingTextAfter": "",
+              "audioContextStates": [
+                "running"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "S4",
+          "title": "Pronoun & Perspective Shifts (em / anh / chị / đội mình / bên em / khách)",
+          "complexity": "Very High",
+          "features": [
+            "F1",
+            "F4",
+            "F5",
+            "F7"
+          ],
+          "salesContext": {
+            "companyName": "NovaCRM",
+            "productSummary": "Enterprise Accounting & ERP Integration",
+            "targetAudience": "Chị Lan & Accounting Team",
+            "register": "polite-b2b",
+            "glossaryTerms": "ERP, API, official VAT invoice"
+          },
+          "loadMs": 1347,
+          "unlockMs": 441,
+          "avgFirstByteMs": 583,
+          "avgTotalTurnMs": 5644,
+          "stuckCardCount": 0,
+          "emptyTurnCount": 0,
+          "copyOk": true,
+          "copiedLength": 520,
+          "telemetry": {
+            "consoleErrors": [
+              {
+                "ts": 1795865990837,
+                "text": "Failed to load resource: the server responded with a status of 404 ()"
+              }
+            ],
+            "pageErrors": [],
+            "httpErrors": []
+          },
+          "defects": [],
+          "passedStrict": false,
+          "turns": [
+            {
+              "turn": 1,
+              "speaker": "sales",
+              "vi": "Chị Lan ơi, hôm nay bên em có thêm bạn kỹ thuật tham gia để giải đáp cho đội mình ạ.",
+              "expectNotes": "\"bên em\" = we/our side; \"đội mình\" = your team (Ms. Lan's team).",
+              "vnCaptured": "Chị Lan ơi, hôm nay bên em có thêm bạn kỹ thuật tham gia để giải đáp cho đội mình ạ.",
+              "en": "Ms. Lan, we have a technician joining us today to answer questions for our team.",
+              "enState": "played",
+              "stuckCard": false,
+              "timedOut": false,
+              "errorTriggered": false,
+              "firstByteMs": 687,
+              "totalTurnMs": 5084,
+              "wallMs": 7776,
+              "queueWaitMs": 2692,
+              "pendingHiddenAfter": true,
+              "pendingTextAfter": "",
+              "audioContextStates": [
+                "running"
+              ]
+            },
+            {
+              "turn": 2,
+              "speaker": "sales",
+              "vi": "Hôm qua chị Hoa bên kế toán có nhắn hỏi bên em có hỗ trợ đối soát công nợ tự động không.",
+              "expectNotes": "Third-party reported speech (\"Ms. Hoa from accounting asked us...\").",
+              "vnCaptured": "Hôm qua chị Hoa bên kế toán có nhắn hỏi bên em có hỗ trợ đối soát công nợ tự động không.",
+              "en": "Yesterday, Ms. Hoa from accounting messaged to ask if we support automated debt reconciliation.",
+              "enState": "played",
+              "stuckCard": false,
+              "timedOut": false,
+              "errorTriggered": false,
+              "firstByteMs": 399,
+              "totalTurnMs": 6365,
+              "wallMs": 6428,
+              "queueWaitMs": 63,
+              "pendingHiddenAfter": true,
+              "pendingTextAfter": "",
+              "audioContextStates": [
+                "running"
+              ]
+            },
+            {
+              "turn": 3,
+              "speaker": "sales",
+              "vi": "Dạ có chứ chị, phần này bên em đã làm sẵn cho hơn 200 khách hàng doanh nghiệp rồi ạ.",
+              "expectNotes": "\"bên em\" = we; \"khách hàng doanh nghiệp\" = enterprise clients.",
+              "vnCaptured": "Dạ có chứ chị, phần này bên em đã làm sẵn cho hơn 200 khách hàng doanh nghiệp rồi ạ.",
+              "en": "Yes, we do. We've already set this up for over two hundred corporate clients.",
+              "enState": "played",
+              "stuckCard": false,
+              "timedOut": false,
+              "errorTriggered": false,
+              "firstByteMs": 626,
+              "totalTurnMs": 5550,
+              "wallMs": 5608,
+              "queueWaitMs": 58,
+              "pendingHiddenAfter": true,
+              "pendingTextAfter": "",
+              "audioContextStates": [
+                "running"
+              ]
+            },
+            {
+              "turn": 4,
+              "speaker": "sales",
+              "vi": "Còn khi khách bên chị thanh toán qua chuyển khoản thì hệ thống tự gạch nợ luôn.",
+              "expectNotes": "\"khách bên chị\" = your customers (client's end-customers!).",
+              "vnCaptured": "Còn khi khách bên chị thanh toán qua chuyển khoản thì hệ thống tự gạch nợ luôn.",
+              "en": "And when your clients pay by bank transfer, the system automatically clears the debt.",
+              "enState": "played",
+              "stuckCard": false,
+              "timedOut": false,
+              "errorTriggered": false,
+              "firstByteMs": 540,
+              "totalTurnMs": 5351,
+              "wallMs": 5412,
+              "queueWaitMs": 61,
+              "pendingHiddenAfter": true,
+              "pendingTextAfter": "",
+              "audioContextStates": [
+                "running"
+              ]
+            },
+            {
+              "turn": 5,
+              "speaker": "customer_quote",
+              "vi": "Chị Lan hỏi lại bên em: \"Còn về phần API kết nối với ERP bên chị thì mất bao lâu em?\"",
+              "expectNotes": "Quoted customer question addressing salesperson: \"your ERP system\" vs \"you/your team\".",
+              "vnCaptured": "Chị Lan hỏi lại bên em: \"Còn về phần API kết nối với ERP bên chị thì mất bao lâu em?\"",
+              "en": "What about the API connection to our ERP, how long does that take?",
+              "enState": "played",
+              "stuckCard": false,
+              "timedOut": false,
+              "errorTriggered": false,
+              "firstByteMs": 679,
+              "totalTurnMs": 4939,
+              "wallMs": 5018,
+              "queueWaitMs": 79,
+              "pendingHiddenAfter": true,
+              "pendingTextAfter": "",
+              "audioContextStates": [
+                "running"
+              ]
+            },
+            {
+              "turn": 6,
+              "speaker": "sales",
+              "vi": "Với hệ thống ERP bên chị đang dùng thì đội kỹ thuật bên em kết nối xong trong 3 ngày làm việc ạ.",
+              "expectNotes": "\"ERP bên chị\" = your ERP; \"đội kỹ thuật bên em\" = our technical team.",
+              "vnCaptured": "Với hệ thống ERP bên chị đang dùng thì đội kỹ thuật bên em kết nối xong trong 3 ngày làm việc ạ.",
+              "en": "For the ERP system you're using, our technical team will complete the connection within three working days.",
+              "enState": "played",
+              "stuckCard": false,
+              "timedOut": false,
+              "errorTriggered": false,
+              "firstByteMs": 567,
+              "totalTurnMs": 6572,
+              "wallMs": 6615,
+              "queueWaitMs": 43,
+              "pendingHiddenAfter": true,
+              "pendingTextAfter": "",
+              "audioContextStates": [
+                "running"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "S5",
+          "title": "Technical Specs & Vietnamese Business Jargon",
+          "complexity": "High",
+          "features": [
+            "F1",
+            "F2",
+            "F5",
+            "F8"
+          ],
+          "salesContext": {
+            "companyName": "NovaCRM",
+            "productSummary": "E-Invoice, Digital Signature & Inventory Sync",
+            "targetAudience": "Operations & Finance Lead",
+            "register": "formal-technical",
+            "glossaryTerms": "hóa đơn đỏ, chữ ký số, công nợ, tồn kho, SLA 99.9%"
+          },
+          "loadMs": 1753,
+          "unlockMs": 350,
+          "avgFirstByteMs": 674,
+          "avgTotalTurnMs": 6468,
+          "stuckCardCount": 0,
+          "emptyTurnCount": 0,
+          "copyOk": true,
+          "copiedLength": 549,
+          "telemetry": {
+            "consoleErrors": [
+              {
+                "ts": 1795866029706,
+                "text": "Failed to load resource: the server responded with a status of 404 ()"
+              }
+            ],
+            "pageErrors": [],
+            "httpErrors": []
+          },
+          "defects": [],
+          "passedStrict": false,
+          "turns": [
+            {
+              "turn": 1,
+              "speaker": "sales",
+              "vi": "Bên em xuất hóa đơn đỏ VAT điện tử ngay trong ngày sau khi nhận thanh toán.",
+              "expectNotes": "\"official VAT invoice\" / \"VAT e-invoice\" (NEVER literal \"red VAT invoice\").",
+              "vnCaptured": "Bên em xuất hóa đơn đỏ VAT điện tử ngay trong ngày sau khi nhận thanh toán.",
+              "en": "We issue electronic VAT invoices on the same day after receiving payment.",
+              "enState": "played",
+              "stuckCard": false,
+              "timedOut": false,
+              "errorTriggered": false,
+              "firstByteMs": 754,
+              "totalTurnMs": 5653,
+              "wallMs": 7459,
+              "queueWaitMs": 1806,
+              "pendingHiddenAfter": true,
+              "pendingTextAfter": "",
+              "audioContextStates": [
+                "running"
+              ]
+            },
+            {
+              "turn": 2,
+              "speaker": "sales",
+              "vi": "Hợp đồng và biên bản nghiệm thu đều hỗ trợ ký bằng chữ ký số USB Token hoặc ký từ xa.",
+              "expectNotes": "\"chữ ký số\" = digital signature.",
+              "vnCaptured": "Hợp đồng và biên bản nghiệm thu đều hỗ trợ ký bằng chữ ký số USB Token hoặc ký từ xa.",
+              "en": "Both the contract and acceptance report support signing with a USB token digital signature or remote signing.",
+              "enState": "played",
+              "stuckCard": false,
+              "timedOut": false,
+              "errorTriggered": false,
+              "firstByteMs": 777,
+              "totalTurnMs": 7312,
+              "wallMs": 7380,
+              "queueWaitMs": 68,
+              "pendingHiddenAfter": true,
+              "pendingTextAfter": "",
+              "audioContextStates": [
+                "running"
+              ]
+            },
+            {
+              "turn": 3,
+              "speaker": "sales",
+              "vi": "Hệ thống hỗ trợ đồng bộ hai chiều giữa kho hàng thực tế và phần mềm bán hàng.",
+              "expectNotes": "\"đồng bộ hai chiều\" = two-way sync; inventory + POS/sales software.",
+              "vnCaptured": "Hệ thống hỗ trợ đồng bộ hai chiều giữa kho hàng thực tế và phần mềm bán hàng.",
+              "en": "The system supports two-way synchronization between the physical warehouse and the sales software.",
+              "enState": "played",
+              "stuckCard": false,
+              "timedOut": false,
+              "errorTriggered": false,
+              "firstByteMs": 591,
+              "totalTurnMs": 6001,
+              "wallMs": 6065,
+              "queueWaitMs": 64,
+              "pendingHiddenAfter": true,
+              "pendingTextAfter": "",
+              "audioContextStates": [
+                "running"
+              ]
+            },
+            {
+              "turn": 4,
+              "speaker": "sales",
+              "vi": "Quản lý có thể xem tồn kho theo từng chi nhánh và cảnh báo công nợ quá hạn theo thời gian thực.",
+              "expectNotes": "\"tồn kho\" = inventory/stock; \"công nợ quá hạn\" = overdue accounts receivable.",
+              "vnCaptured": "Quản lý có thể xem tồn kho theo từng chi nhánh và cảnh báo công nợ quá hạn theo thời gian thực.",
+              "en": "Management can view inventory by branch and receive real-time alerts for overdue debts.",
+              "enState": "played",
+              "stuckCard": false,
+              "timedOut": false,
+              "errorTriggered": false,
+              "firstByteMs": 702,
+              "totalTurnMs": 6082,
+              "wallMs": 6153,
+              "queueWaitMs": 71,
+              "pendingHiddenAfter": true,
+              "pendingTextAfter": "",
+              "audioContextStates": [
+                "running"
+              ]
+            },
+            {
+              "turn": 5,
+              "speaker": "sales",
+              "vi": "Hạ tầng máy chủ đặt tại Việt Nam, cam kết SLA 99.9% và sao lưu dữ liệu mỗi ngày.",
+              "expectNotes": "SLA 99.9% and daily backups preserved accurately.",
+              "vnCaptured": "Hạ tầng máy chủ đặt tại Việt Nam, cam kết SLA 99.9% và sao lưu dữ liệu mỗi ngày.",
+              "en": "Server infrastructure is located in Vietnam, with a 99.9% SLA guarantee and daily data backups.",
+              "enState": "played",
+              "stuckCard": false,
+              "timedOut": false,
+              "errorTriggered": false,
+              "firstByteMs": 708,
+              "totalTurnMs": 8317,
+              "wallMs": 8378,
+              "queueWaitMs": 61,
+              "pendingHiddenAfter": true,
+              "pendingTextAfter": "",
+              "audioContextStates": [
+                "running"
+              ]
+            },
+            {
+              "turn": 6,
+              "speaker": "sales",
+              "vi": "Bên em có sẵn tài liệu API chuẩn RESTful để đội IT bên anh tích hợp dễ dàng.",
+              "expectNotes": "RESTful API documentation for client's IT team.",
+              "vnCaptured": "Bên em có sẵn tài liệu API chuẩn RESTful để đội IT bên anh tích hợp dễ dàng.",
+              "en": "We have RESTful API documentation ready for your IT team to integrate easily.",
+              "enState": "played",
+              "stuckCard": false,
+              "timedOut": false,
+              "errorTriggered": false,
+              "firstByteMs": 513,
+              "totalTurnMs": 5442,
+              "wallMs": 5513,
+              "queueWaitMs": 71,
+              "pendingHiddenAfter": true,
+              "pendingTextAfter": "",
+              "audioContextStates": [
+                "running"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "S6",
+          "title": "Unfinished / Fragmented Clauses & Rapid Burst Queue Stress",
+          "complexity": "Very High",
+          "features": [
+            "F4",
+            "F7",
+            "F8",
+            "F9"
+          ],
+          "salesContext": {
+            "companyName": "NovaCRM",
+            "productSummary": "Trial & SLA Guarantee",
+            "targetAudience": "Decision Maker",
+            "register": "polite-b2b",
+            "glossaryTerms": "trial, refund, SLA"
+          },
+          "loadMs": 1676,
+          "unlockMs": 398,
+          "avgFirstByteMs": 678,
+          "avgTotalTurnMs": 4712,
+          "stuckCardCount": 0,
+          "emptyTurnCount": 0,
+          "copyOk": true,
+          "copiedLength": 377,
+          "telemetry": {
+            "consoleErrors": [
+              {
+                "ts": 1795866099067,
+                "text": "Failed to load resource: the server responded with a status of 404 ()"
+              }
+            ],
+            "pageErrors": [],
+            "httpErrors": []
+          },
+          "defects": [],
+          "passedStrict": false,
+          "turns": [
+            {
+              "turn": 1,
+              "speaker": "sales",
+              "vi": "Và nếu trong 14 ngày dùng thử mà bên anh thấy...",
+              "expectNotes": "Clause 1 of split sentence; must translate smoothly without stalling queue.",
+              "vnCaptured": "Và nếu trong 14 ngày dùng thử mà bên anh thấy...",
+              "en": "And if during the 14-day trial you find...\"",
+              "enState": "played",
+              "stuckCard": false,
+              "firstByteMs": 747,
+              "totalTurnMs": 3834,
+              "queueWaitMs": null,
+              "pendingHiddenAfter": true,
+              "pendingTextAfter": "",
+              "audioContextStates": [
+                "running"
+              ]
+            },
+            {
+              "turn": 2,
+              "speaker": "sales",
+              "vi": "...chưa phù hợp thì bên em hoàn tiền 100% không mất phí gì hết.",
+              "expectNotes": "Clause 2 continuation completing turn 1 logically.",
+              "vnCaptured": "Chưa phù hợp thì bên em hoàn tiền 100% không mất phí gì hết.",
+              "en": "If it's not suitable, we will refund 100% with no fees.",
+              "enState": "played",
+              "stuckCard": false,
+              "firstByteMs": 871,
+              "totalTurnMs": 5455,
+              "queueWaitMs": null,
+              "pendingHiddenAfter": true,
+              "pendingTextAfter": "",
+              "audioContextStates": [
+                "running"
+              ]
+            },
+            {
+              "turn": 3,
+              "speaker": "sales",
+              "vi": "Còn nếu bên anh quyết định nâng cấp lên gói năm ngay tuần này...",
+              "expectNotes": "Second split sentence part 1.",
+              "vnCaptured": "Còn nếu bên anh quyết định nâng cấp lên gói năm ngay tuần này...",
+              "en": "And if you decide to upgrade to the annual plan this week...",
+              "enState": "played",
+              "stuckCard": false,
+              "firstByteMs": 541,
+              "totalTurnMs": 3673,
+              "queueWaitMs": null,
+              "pendingHiddenAfter": true,
+              "pendingTextAfter": "",
+              "audioContextStates": [
+                "running"
+              ]
+            },
+            {
+              "turn": 4,
+              "speaker": "sales",
+              "vi": "...thì bên em giữ nguyên mức chiết khấu 20% và tặng thêm gói hỗ trợ ưu tiên.",
+              "expectNotes": "Second split sentence part 2 (20% discount + priority support).",
+              "vnCaptured": "Mọi thắc mắc phát sinh anh cứ nhắn trực tiếp cho em bất cứ lúc nào ạ.",
+              "en": "If any questions arise, feel free to message me directly anytime.",
+              "enState": "played",
+              "stuckCard": false,
+              "firstByteMs": 588,
+              "totalTurnMs": 4849,
+              "queueWaitMs": null,
+              "pendingHiddenAfter": true,
+              "pendingTextAfter": "",
+              "audioContextStates": [
+                "running"
+              ]
+            },
+            {
+              "turn": 5,
+              "speaker": "sales",
+              "vi": "Đội triển khai sẽ bàn giao tài khoản trước 5 giờ chiều nay.",
+              "expectNotes": "Rapid burst turn 5: handover before 5 PM today.",
+              "vnCaptured": "Thì bên em giữ nguyên mức chiết khấu 20% và tặng thêm gói hỗ trợ ưu tiên.",
+              "en": "We will maintain the 20% discount and include the priority support package.",
+              "enState": "played",
+              "stuckCard": false,
+              "firstByteMs": 659,
+              "totalTurnMs": 5523,
+              "queueWaitMs": null,
+              "pendingHiddenAfter": true,
+              "pendingTextAfter": "",
+              "audioContextStates": [
+                "running"
+              ]
+            },
+            {
+              "turn": 6,
+              "speaker": "sales",
+              "vi": "Mọi thắc mắc phát sinh anh cứ nhắn trực tiếp cho em bất cứ lúc nào ạ.",
+              "expectNotes": "Rapid burst turn 6: zero stuck cards or pending VN leak.",
+              "vnCaptured": "Đội triển khai sẽ bàn giao tài khoản trước 5 giờ chiều nay.",
+              "en": "The implementation team will hand over the account before 5 PM today.",
+              "enState": "played",
+              "stuckCard": false,
+              "firstByteMs": 664,
+              "totalTurnMs": 4935,
+              "queueWaitMs": null,
+              "pendingHiddenAfter": true,
+              "pendingTextAfter": "",
+              "audioContextStates": [
+                "running"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "S7",
+          "title": "B2C High-Velocity Closing, Deposit & Follow-Up Commitments",
+          "complexity": "High",
+          "features": [
+            "F1",
+            "F5",
+            "F7",
+            "F9",
+            "F10"
+          ],
+          "salesContext": {
+            "companyName": "HomeSmart VN",
+            "productSummary": "Smart Home Lock & Installation",
+            "targetAudience": "Retail Customer (Chị Thảo)",
+            "register": "friendly-b2c",
+            "glossaryTerms": "VND, Zalo, warranty"
+          },
+          "loadMs": 1440,
+          "unlockMs": 349,
+          "avgFirstByteMs": 671,
+          "avgTotalTurnMs": 6713,
+          "stuckCardCount": 0,
+          "emptyTurnCount": 0,
+          "copyOk": true,
+          "copiedLength": 616,
+          "telemetry": {
+            "consoleErrors": [
+              {
+                "ts": 1795866146752,
+                "text": "Failed to load resource: the server responded with a status of 404 ()"
+              }
+            ],
+            "pageErrors": [],
+            "httpErrors": []
+          },
+          "defects": [],
+          "passedStrict": false,
+          "turns": [
+            {
+              "turn": 1,
+              "speaker": "sales",
+              "vi": "Dạ mẫu khóa thông minh này giá trọn gói lắp đặt là 6 triệu 500 nghìn VND chị Thảo nhé.",
+              "expectNotes": "6,500,000 VND / 6.5 million VND including installation.",
+              "vnCaptured": "Dạ mẫu khóa thông minh này giá trọn gói lắp đặt là 6 triệu 500 nghìn VND chị Thảo nhé.",
+              "en": "The all-inclusive installation price for this smart lock model is 6,500,000 VND, Ms. Thao.",
+              "enState": "played",
+              "stuckCard": false,
+              "timedOut": false,
+              "errorTriggered": false,
+              "firstByteMs": 767,
+              "totalTurnMs": 7376,
+              "wallMs": 9647,
+              "queueWaitMs": 2271,
+              "pendingHiddenAfter": true,
+              "pendingTextAfter": "",
+              "audioContextStates": [
+                "running"
+              ]
+            },
+            {
+              "turn": 2,
+              "speaker": "sales",
+              "vi": "Hôm nay bên em đang miễn phí công lắp đặt tại nhà và bảo hành chính hãng 24 tháng.",
+              "expectNotes": "Free home installation and 24-month official warranty.",
+              "vnCaptured": "Hôm nay bên em đang miễn phí công lắp đặt tại nhà và bảo hành chính hãng 24 tháng.",
+              "en": "Today, we are offering free home installation and an official warranty for 24 months.",
+              "enState": "played",
+              "stuckCard": false,
+              "timedOut": false,
+              "errorTriggered": false,
+              "firstByteMs": 636,
+              "totalTurnMs": 5831,
+              "wallMs": 5885,
+              "queueWaitMs": 54,
+              "pendingHiddenAfter": true,
+              "pendingTextAfter": "",
+              "audioContextStates": [
+                "running"
+              ]
+            },
+            {
+              "turn": 3,
+              "speaker": "sales",
+              "vi": "Chị chỉ cần đặt cọc trước 30%, phần còn lại thanh toán sau khi thợ lắp xong kiểm tra ok ạ.",
+              "expectNotes": "30% deposit, balance paid after installation check.",
+              "vnCaptured": "Chị chỉ cần đặt cọc trước 30%, phần còn lại thanh toán sau khi thợ lắp xong kiểm tra ok ạ.",
+              "en": "You only need to put down a 30% deposit, and the remaining balance is paid after the technician finishes the installation and checks that everything is okay.",
+              "enState": "played",
+              "stuckCard": false,
+              "timedOut": false,
+              "errorTriggered": false,
+              "firstByteMs": 783,
+              "totalTurnMs": 9319,
+              "wallMs": 9374,
+              "queueWaitMs": 55,
+              "pendingHiddenAfter": true,
+              "pendingTextAfter": "",
+              "audioContextStates": [
+                "running"
+              ]
+            },
+            {
+              "turn": 4,
+              "speaker": "sales",
+              "vi": "Thợ kỹ thuật bên em có thể qua lắp cho nhà mình vào sáng mai từ 9 giờ đến 11 giờ.",
+              "expectNotes": "Tomorrow morning 9 AM - 11 AM installation slot.",
+              "vnCaptured": "Thợ kỹ thuật bên em có thể qua lắp cho nhà mình vào sáng mai từ 9 giờ đến 11 giờ.",
+              "en": "Our technician can come over to install it for you tomorrow morning between 9 AM and 11 AM.",
+              "enState": "played",
+              "stuckCard": false,
+              "timedOut": false,
+              "errorTriggered": false,
+              "firstByteMs": 672,
+              "totalTurnMs": 6270,
+              "wallMs": 6352,
+              "queueWaitMs": 82,
+              "pendingHiddenAfter": true,
+              "pendingTextAfter": "",
+              "audioContextStates": [
+                "running"
+              ]
+            },
+            {
+              "turn": 5,
+              "speaker": "sales",
+              "vi": "Em sẽ gửi ảnh mẫu thực tế và phiếu bảo hành điện tử qua Zalo cho chị ngay sau cuộc gọi này.",
+              "expectNotes": "Send real photos and e-warranty via Zalo right after call.",
+              "vnCaptured": "Em sẽ gửi ảnh mẫu thực tế và phiếu bảo hành điện tử qua Zalo cho chị ngay sau cuộc gọi này.",
+              "en": "I will send the actual sample photos and the electronic warranty card via Zalo immediately after this call.",
+              "enState": "played",
+              "stuckCard": false,
+              "timedOut": false,
+              "errorTriggered": false,
+              "firstByteMs": 499,
+              "totalTurnMs": 6688,
+              "wallMs": 6741,
+              "queueWaitMs": 53,
+              "pendingHiddenAfter": true,
+              "pendingTextAfter": "",
+              "audioContextStates": [
+                "running"
+              ]
+            },
+            {
+              "turn": 6,
+              "speaker": "sales",
+              "vi": "Chị xác nhận giúp em địa chỉ giao hàng và số điện thoại nhận tin nhắn nhé ạ.",
+              "expectNotes": "Polite closing confirmation of delivery address and phone number.",
+              "vnCaptured": "Chị xác nhận giúp em địa chỉ giao hàng và số điện thoại nhận tin nhắn nhé ạ.",
+              "en": "Please confirm your delivery address and the phone number for text messages.",
+              "enState": "played",
+              "stuckCard": false,
+              "timedOut": false,
+              "errorTriggered": false,
+              "firstByteMs": 667,
+              "totalTurnMs": 4792,
+              "wallMs": 4851,
+              "queueWaitMs": 59,
+              "pendingHiddenAfter": true,
+              "pendingTextAfter": "",
+              "audioContextStates": [
+                "running"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "scenarios": [
+    {
+      "id": "S1",
+      "title": "B2B SaaS Discovery & Value Pitch (Anaphora & Topic Continuity)",
+      "complexity": "High",
+      "features": [
+        "F1",
+        "F4",
+        "F5",
+        "F7"
+      ],
+      "salesContext": {
+        "companyName": "NovaCRM",
+        "productSummary": "B2B Sales CRM & Pipeline Automation",
+        "targetAudience": "Anh Minh (Sales Director)",
+        "register": "polite-b2b",
+        "glossaryTerms": "NovaCRM, Enterprise, pipeline, Excel"
+      },
+      "loadMs": 1772,
+      "unlockMs": 1739,
+      "avgFirstByteMs": 655,
+      "avgTotalTurnMs": 7229,
+      "stuckCardCount": 0,
+      "emptyTurnCount": 0,
+      "copyOk": true,
+      "copiedLength": 661,
+      "telemetry": {
+        "consoleErrors": [
+          {
+            "ts": 1795865794644,
+            "text": "Failed to load resource: the server responded with a status of 404 ()"
+          }
+        ],
+        "pageErrors": [],
+        "httpErrors": []
+      },
+      "defects": [],
+      "passedStrict": false,
+      "turns": [
+        {
+          "turn": 1,
+          "speaker": "sales",
+          "vi": "Chào anh Minh, bên em là NovaCRM, hôm nay em xin phép trình bày nhanh gói Enterprise quản lý đội sale ạ.",
+          "expectNotes": "Introduces NovaCRM Enterprise package for sales team management.",
+          "vnCaptured": "Chào anh Minh, bên em là NovaCRM, hôm nay em xin phép trình bày nhanh gói Enterprise quản lý đội sale ạ.",
+          "en": "Hello Mr. Minh, we are NovaCRM. Today, I would like to briefly present our Enterprise package for sales team management.",
+          "enState": "played",
+          "stuckCard": false,
+          "timedOut": false,
+          "errorTriggered": false,
+          "firstByteMs": 729,
+          "totalTurnMs": 8698,
+          "wallMs": 11884,
+          "queueWaitMs": 3186,
+          "pendingHiddenAfter": true,
+          "pendingTextAfter": "",
+          "audioContextStates": [
+            "running"
+          ]
+        },
+        {
+          "turn": 2,
+          "speaker": "sales",
+          "vi": "Điểm mạnh nhất của gói đó là tự động chia lead theo khu vực và nhắc lịch chăm sóc khách hàng.",
+          "expectNotes": "Anaphora: \"gói đó\" refers to the Enterprise package.",
+          "vnCaptured": "Điểm mạnh nhất của gói đó là tự động chia lead theo khu vực và nhắc lịch chăm sóc khách hàng.",
+          "en": "The strongest point of that package is automatically assigning leads by region and reminding you of customer care schedules.",
+          "enState": "played",
+          "stuckCard": false,
+          "timedOut": false,
+          "errorTriggered": false,
+          "firstByteMs": 692,
+          "totalTurnMs": 8168,
+          "wallMs": 8248,
+          "queueWaitMs": 80,
+          "pendingHiddenAfter": true,
+          "pendingTextAfter": "",
+          "audioContextStates": [
+            "running"
+          ]
+        },
+        {
+          "turn": 3,
+          "speaker": "sales",
+          "vi": "Ngoài ra giải pháp này còn đồng bộ thẳng với tổng đài và email công ty anh nữa.",
+          "expectNotes": "Anaphora: \"giải pháp này\" refers to NovaCRM Enterprise; \"công ty anh\" = your company.",
+          "vnCaptured": "Ngoài ra giải pháp này còn đồng bộ thẳng với tổng đài và email công ty anh nữa.",
+          "en": "Furthermore, this solution directly syncs with your company's call center and email.",
+          "enState": "played",
+          "stuckCard": false,
+          "timedOut": false,
+          "errorTriggered": false,
+          "firstByteMs": 663,
+          "totalTurnMs": 5659,
+          "wallMs": 5737,
+          "queueWaitMs": 78,
+          "pendingHiddenAfter": true,
+          "pendingTextAfter": "",
+          "audioContextStates": [
+            "running"
+          ]
+        },
+        {
+          "turn": 4,
+          "speaker": "sales",
+          "vi": "Dữ liệu khách hàng hiện có từ file Excel bên anh cứ gửi qua, đội kỹ thuật bên em import miễn phí trong 24 giờ.",
+          "expectNotes": "\"existing customer data\" (better than \"old\"), 24 hours, free import.",
+          "vnCaptured": "Dữ liệu khách hàng hiện có từ file Excel bên anh cứ gửi qua, đội kỹ thuật bên em import miễn phí trong 24 giờ.",
+          "en": "You can just send your existing customer data from an Excel file, and our technical team will import it for free within twenty-four hours.",
+          "enState": "played",
+          "stuckCard": false,
+          "timedOut": false,
+          "errorTriggered": false,
+          "firstByteMs": 536,
+          "totalTurnMs": 8101,
+          "wallMs": 8177,
+          "queueWaitMs": 76,
+          "pendingHiddenAfter": true,
+          "pendingTextAfter": "",
+          "audioContextStates": [
+            "running"
+          ]
+        },
+        {
+          "turn": 5,
+          "speaker": "sales",
+          "vi": "Nhờ vậy đội mình có thể dùng thử trên số liệu thật ngay từ tuần đầu tiên.",
+          "expectNotes": "\"đội mình\" = your team (in sales context addressing Anh Minh).",
+          "vnCaptured": "Nhờ vậy đội mình có thể dùng thử trên số liệu thật ngay từ tuần đầu tiên.",
+          "en": "This allows your team to test the system with real data right from the first week.",
+          "enState": "played",
+          "stuckCard": false,
+          "timedOut": false,
+          "errorTriggered": false,
+          "firstByteMs": 592,
+          "totalTurnMs": 5587,
+          "wallMs": 5690,
+          "queueWaitMs": 103,
+          "pendingHiddenAfter": true,
+          "pendingTextAfter": "",
+          "audioContextStates": [
+            "running"
+          ]
+        },
+        {
+          "turn": 6,
+          "speaker": "sales",
+          "vi": "Anh Minh cho em hỏi hiện tại bên anh đang gặp vướng nhất ở khâu nào trong quy trình chốt đơn ạ?",
+          "expectNotes": "Polite discovery question; does NOT answer it.",
+          "vnCaptured": "Anh Minh cho em hỏi hiện tại bên anh đang gặp vướng nhất ở khâu nào trong quy trình chốt đơn ạ?",
+          "en": "Mr. Minh, may I ask which stage of your sales closing process is currently causing the most difficulty?",
+          "enState": "played",
+          "stuckCard": false,
+          "timedOut": false,
+          "errorTriggered": false,
+          "firstByteMs": 719,
+          "totalTurnMs": 7160,
+          "wallMs": 7227,
+          "queueWaitMs": 67,
+          "pendingHiddenAfter": true,
+          "pendingTextAfter": "",
+          "audioContextStates": [
+            "running"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "S2",
+      "title": "Pricing, Discounts & VND Currency Fidelity",
+      "complexity": "High",
+      "features": [
+        "F1",
+        "F2",
+        "F5",
+        "F7"
+      ],
+      "salesContext": {
+        "companyName": "NovaCRM",
+        "productSummary": "B2B CRM Subscriptions",
+        "targetAudience": "Purchasing Manager",
+        "register": "polite-b2b",
+        "glossaryTerms": "VND, VAT, quarterly, annually"
+      },
+      "loadMs": 1734,
+      "unlockMs": 326,
+      "avgFirstByteMs": 588,
+      "avgTotalTurnMs": 6537,
+      "stuckCardCount": 0,
+      "emptyTurnCount": 0,
+      "copyOk": true,
+      "copiedLength": 551,
+      "telemetry": {
+        "consoleErrors": [
+          {
+            "ts": 1795865864439,
+            "text": "Failed to load resource: the server responded with a status of 404 ()"
+          }
+        ],
+        "pageErrors": [],
+        "httpErrors": []
+      },
+      "defects": [],
+      "passedStrict": false,
+      "turns": [
+        {
+          "turn": 1,
+          "speaker": "sales",
+          "vi": "Hiện tại gói Enterprise bên em niêm yết 15 triệu đồng một năm cho 10 tài khoản.",
+          "expectNotes": "Explicit 15 million VND per year for 10 accounts.",
+          "vnCaptured": "Hiện tại gói Enterprise bên em niêm yết 15 triệu đồng một năm cho 10 tài khoản.",
+          "en": "Our Enterprise plan is currently listed at 15 million VND per year for 10 accounts.",
+          "enState": "played",
+          "stuckCard": false,
+          "timedOut": false,
+          "errorTriggered": false,
+          "firstByteMs": 766,
+          "totalTurnMs": 6437,
+          "wallMs": 9307,
+          "queueWaitMs": 2870,
+          "pendingHiddenAfter": true,
+          "pendingTextAfter": "",
+          "audioContextStates": [
+            "running"
+          ]
+        },
+        {
+          "turn": 2,
+          "speaker": "sales",
+          "vi": "Nếu bên anh đăng ký trong tháng này thì bên em ưu đãi chiết khấu 20%, chỉ còn 12 triệu VND một năm thôi ạ.",
+          "expectNotes": "20% discount, explicit 12 million VND per year (must NOT drop VND).",
+          "vnCaptured": "Nếu bên anh đăng ký trong tháng này thì bên em ưu đãi chiết khấu 20%, chỉ còn 12 triệu VND một năm thôi ạ.",
+          "en": "If you sign up this month, we offer a 20% discount, making it only 12 million VND per year.",
+          "enState": "played",
+          "stuckCard": false,
+          "timedOut": false,
+          "errorTriggered": false,
+          "firstByteMs": 632,
+          "totalTurnMs": 7066,
+          "wallMs": 7162,
+          "queueWaitMs": 96,
+          "pendingHiddenAfter": true,
+          "pendingTextAfter": "",
+          "audioContextStates": [
+            "running"
+          ]
+        },
+        {
+          "turn": 3,
+          "speaker": "sales",
+          "vi": "Trường hợp công ty anh mở rộng thêm người dùng lẻ thì phí là 500.000 VND mỗi tháng cho một tài khoản.",
+          "expectNotes": "500,000 VND per month per additional user.",
+          "vnCaptured": "Trường hợp công ty anh mở rộng thêm người dùng lẻ thì phí là 500.000 VND mỗi tháng cho một tài khoản.",
+          "en": "If your company expands by adding individual users, the fee is 500,000 VND per month per account.",
+          "enState": "played",
+          "stuckCard": false,
+          "timedOut": false,
+          "errorTriggered": false,
+          "firstByteMs": 670,
+          "totalTurnMs": 7499,
+          "wallMs": 7558,
+          "queueWaitMs": 59,
+          "pendingHiddenAfter": true,
+          "pendingTextAfter": "",
+          "audioContextStates": [
+            "running"
+          ]
+        },
+        {
+          "turn": 4,
+          "speaker": "sales",
+          "vi": "Nếu bên anh lấy đủ 30 tài khoản trong một năm thì tổng thanh toán là 36 triệu VND đã bao gồm VAT.",
+          "expectNotes": "30 accounts, 1 year, total 36 million VND VAT included.",
+          "vnCaptured": "Nếu bên anh lấy đủ 30 tài khoản trong một năm thì tổng thanh toán là 36 triệu VND đã bao gồm VAT.",
+          "en": "If you get 30 accounts for a year, the total payment is 36 million VND, including VAT.",
+          "enState": "played",
+          "stuckCard": false,
+          "timedOut": false,
+          "errorTriggered": false,
+          "firstByteMs": 506,
+          "totalTurnMs": 7114,
+          "wallMs": 7177,
+          "queueWaitMs": 63,
+          "pendingHiddenAfter": true,
+          "pendingTextAfter": "",
+          "audioContextStates": [
+            "running"
+          ]
+        },
+        {
+          "turn": 5,
+          "speaker": "sales",
+          "vi": "Về phương thức thanh toán, bên em hỗ trợ chia theo quý thay vì đóng một lần cả năm ạ.",
+          "expectNotes": "Quarterly installment option vs annual upfront.",
+          "vnCaptured": "Về phương thức thanh toán, bên em hỗ trợ chia theo quý thay vì đóng một lần cả năm ạ.",
+          "en": "Regarding the payment method, we support quarterly installments instead of paying for the whole year at once.",
+          "enState": "played",
+          "stuckCard": false,
+          "timedOut": false,
+          "errorTriggered": false,
+          "firstByteMs": 506,
+          "totalTurnMs": 6424,
+          "wallMs": 6497,
+          "queueWaitMs": 73,
+          "pendingHiddenAfter": true,
+          "pendingTextAfter": "",
+          "audioContextStates": [
+            "running"
+          ]
+        },
+        {
+          "turn": 6,
+          "speaker": "sales",
+          "vi": "Không biết mức ngân sách dự kiến bên anh cho quý này khoảng bao nhiêu triệu VND ạ?",
+          "expectNotes": "Polite budget question in million VND; interpreter only.",
+          "vnCaptured": "Không biết mức ngân sách dự kiến bên anh cho quý này khoảng bao nhiêu triệu VND ạ?",
+          "en": "What is your company's expected budget for this quarter in millions of VND?",
+          "enState": "played",
+          "stuckCard": false,
+          "timedOut": false,
+          "errorTriggered": false,
+          "firstByteMs": 449,
+          "totalTurnMs": 4683,
+          "wallMs": 4746,
+          "queueWaitMs": 63,
+          "pendingHiddenAfter": true,
+          "pendingTextAfter": "",
+          "audioContextStates": [
+            "running"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "S3",
+      "title": "Objection Handling, Vietnamese Fillers & Self-Correction",
+      "complexity": "High",
+      "features": [
+        "F1",
+        "F5",
+        "F8",
+        "F9"
+      ],
+      "salesContext": {
+        "companyName": "NovaCRM",
+        "productSummary": "SaaS Onboarding & Licensing",
+        "targetAudience": "Prospect evaluating cost",
+        "register": "polite-b2b",
+        "glossaryTerms": "onboarding, trial, 14-day"
+      },
+      "loadMs": 1316,
+      "unlockMs": 308,
+      "avgFirstByteMs": 659,
+      "avgTotalTurnMs": 6281,
+      "stuckCardCount": 0,
+      "emptyTurnCount": 0,
+      "copyOk": true,
+      "copiedLength": 530,
+      "telemetry": {
+        "consoleErrors": [
+          {
+            "ts": 1795865929932,
+            "text": "Failed to load resource: the server responded with a status of 404 ()"
+          }
+        ],
+        "pageErrors": [],
+        "httpErrors": []
+      },
+      "defects": [],
+      "passedStrict": false,
+      "turns": [
+        {
+          "turn": 1,
+          "speaker": "sales",
+          "vi": "À ừm, em hiểu là bên anh đang cân nhắc chi phí triển khai ban đầu hơi cao.",
+          "expectNotes": "Clean filler removal (\"À ừm\"); empathetic tone.",
+          "vnCaptured": "Em hiểu là bên anh đang cân nhắc chi phí triển khai ban đầu hơi cao.",
+          "en": "I understand you are considering the initial implementation cost, which is a bit high.",
+          "enState": "played",
+          "stuckCard": false,
+          "timedOut": false,
+          "errorTriggered": false,
+          "firstByteMs": 768,
+          "totalTurnMs": 5985,
+          "wallMs": 8205,
+          "queueWaitMs": 2220,
+          "pendingHiddenAfter": true,
+          "pendingTextAfter": "",
+          "audioContextStates": [
+            "running"
+          ]
+        },
+        {
+          "turn": 2,
+          "speaker": "sales",
+          "vi": "Thật ra bên em giảm... à không, bên em tặng thêm 2 tháng sử dụng miễn phí khi ký hợp đồng 1 năm.",
+          "expectNotes": "Self-correction resolved cleanly: drops retracted \"giảm\", keeps \"2 free months\".",
+          "vnCaptured": "Thật ra bên em giảm... không, bên em tặng thêm 2 tháng sử dụng miễn phí khi ký hợp đồng 1 năm.",
+          "en": "Actually, we offer two months of free use when you sign a one-year contract.",
+          "enState": "played",
+          "stuckCard": false,
+          "timedOut": false,
+          "errorTriggered": false,
+          "firstByteMs": 747,
+          "totalTurnMs": 5113,
+          "wallMs": 5181,
+          "queueWaitMs": 68,
+          "pendingHiddenAfter": true,
+          "pendingTextAfter": "",
+          "audioContextStates": [
+            "running"
+          ]
+        },
+        {
+          "turn": 3,
+          "speaker": "sales",
+          "vi": "Ờ, kiểu như vậy thì tính ra chi phí thực tế mỗi tháng của bên anh giảm gần 15% rồi ạ.",
+          "expectNotes": "Removes \"ờ, kiểu như\"; preserves ~15% effective monthly reduction.",
+          "vnCaptured": "Kiểu như vậy thì tính ra chi phí thực tế mỗi tháng của bên anh giảm gần 15% rồi ạ.",
+          "en": "This way, your actual monthly cost is reduced by nearly 15%.",
+          "enState": "played",
+          "stuckCard": false,
+          "timedOut": false,
+          "errorTriggered": false,
+          "firstByteMs": 752,
+          "totalTurnMs": 5546,
+          "wallMs": 5605,
+          "queueWaitMs": 59,
+          "pendingHiddenAfter": true,
+          "pendingTextAfter": "",
+          "audioContextStates": [
+            "running"
+          ]
+        },
+        {
+          "turn": 4,
+          "speaker": "sales",
+          "vi": "Còn phần đào tạo nhân viên thì... ừm... bên em miễn phí hoàn toàn 3 buổi hướng dẫn trực tiếp.",
+          "expectNotes": "Removes \"ừm\"; 3 free live training sessions.",
+          "vnCaptured": "Còn phần đào tạo nhân viên thì...... bên em miễn phí hoàn toàn 3 buổi hướng dẫn trực tiếp.",
+          "en": "And as for staff training, we provide three in-person training sessions completely free of charge.",
+          "enState": "played",
+          "stuckCard": false,
+          "timedOut": false,
+          "errorTriggered": false,
+          "firstByteMs": 569,
+          "totalTurnMs": 6575,
+          "wallMs": 6640,
+          "queueWaitMs": 65,
+          "pendingHiddenAfter": true,
+          "pendingTextAfter": "",
+          "audioContextStates": [
+            "running"
+          ]
+        },
+        {
+          "turn": 5,
+          "speaker": "sales",
+          "vi": "Và nếu dùng thử 14 ngày mà đội ngũ bên anh thấy chưa phù hợp thì bên em hoàn tiền 100%, không mất phí gì hết.",
+          "expectNotes": "14-day trial, 100% refund with zero fees.",
+          "vnCaptured": "Và nếu dùng thử 14 ngày mà đội ngũ bên anh thấy chưa phù hợp thì bên em hoàn tiền 100%, không mất phí gì hết.",
+          "en": "And if your team finds it unsuitable after the 14-day trial, we will refund 100% of your money with zero fees.",
+          "enState": "played",
+          "stuckCard": false,
+          "timedOut": false,
+          "errorTriggered": false,
+          "firstByteMs": 592,
+          "totalTurnMs": 8473,
+          "wallMs": 8543,
+          "queueWaitMs": 70,
+          "pendingHiddenAfter": true,
+          "pendingTextAfter": "",
+          "audioContextStates": [
+            "running"
+          ]
+        },
+        {
+          "turn": 6,
+          "speaker": "sales",
+          "vi": "Như vậy bên anh hoàn toàn yên tâm thử nghiệm trước khi quyết định mở rộng toàn công ty ạ.",
+          "expectNotes": "Reassuring closing sentence without fillers.",
+          "vnCaptured": "Như vậy bên anh hoàn toàn yên tâm thử nghiệm trước khi quyết định mở rộng toàn công ty ạ.",
+          "en": "So you can completely rest assured testing it before deciding to roll it out company-wide.",
+          "enState": "played",
+          "stuckCard": false,
+          "timedOut": false,
+          "errorTriggered": false,
+          "firstByteMs": 525,
+          "totalTurnMs": 5991,
+          "wallMs": 6062,
+          "queueWaitMs": 71,
+          "pendingHiddenAfter": true,
+          "pendingTextAfter": "",
+          "audioContextStates": [
+            "running"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "S4",
+      "title": "Pronoun & Perspective Shifts (em / anh / chị / đội mình / bên em / khách)",
+      "complexity": "Very High",
+      "features": [
+        "F1",
+        "F4",
+        "F5",
+        "F7"
+      ],
+      "salesContext": {
+        "companyName": "NovaCRM",
+        "productSummary": "Enterprise Accounting & ERP Integration",
+        "targetAudience": "Chị Lan & Accounting Team",
+        "register": "polite-b2b",
+        "glossaryTerms": "ERP, API, official VAT invoice"
+      },
+      "loadMs": 1347,
+      "unlockMs": 441,
+      "avgFirstByteMs": 583,
+      "avgTotalTurnMs": 5644,
+      "stuckCardCount": 0,
+      "emptyTurnCount": 0,
+      "copyOk": true,
+      "copiedLength": 520,
+      "telemetry": {
+        "consoleErrors": [
+          {
+            "ts": 1795865990837,
+            "text": "Failed to load resource: the server responded with a status of 404 ()"
+          }
+        ],
+        "pageErrors": [],
+        "httpErrors": []
+      },
+      "defects": [],
+      "passedStrict": false,
+      "turns": [
+        {
+          "turn": 1,
+          "speaker": "sales",
+          "vi": "Chị Lan ơi, hôm nay bên em có thêm bạn kỹ thuật tham gia để giải đáp cho đội mình ạ.",
+          "expectNotes": "\"bên em\" = we/our side; \"đội mình\" = your team (Ms. Lan's team).",
+          "vnCaptured": "Chị Lan ơi, hôm nay bên em có thêm bạn kỹ thuật tham gia để giải đáp cho đội mình ạ.",
+          "en": "Ms. Lan, we have a technician joining us today to answer questions for our team.",
+          "enState": "played",
+          "stuckCard": false,
+          "timedOut": false,
+          "errorTriggered": false,
+          "firstByteMs": 687,
+          "totalTurnMs": 5084,
+          "wallMs": 7776,
+          "queueWaitMs": 2692,
+          "pendingHiddenAfter": true,
+          "pendingTextAfter": "",
+          "audioContextStates": [
+            "running"
+          ]
+        },
+        {
+          "turn": 2,
+          "speaker": "sales",
+          "vi": "Hôm qua chị Hoa bên kế toán có nhắn hỏi bên em có hỗ trợ đối soát công nợ tự động không.",
+          "expectNotes": "Third-party reported speech (\"Ms. Hoa from accounting asked us...\").",
+          "vnCaptured": "Hôm qua chị Hoa bên kế toán có nhắn hỏi bên em có hỗ trợ đối soát công nợ tự động không.",
+          "en": "Yesterday, Ms. Hoa from accounting messaged to ask if we support automated debt reconciliation.",
+          "enState": "played",
+          "stuckCard": false,
+          "timedOut": false,
+          "errorTriggered": false,
+          "firstByteMs": 399,
+          "totalTurnMs": 6365,
+          "wallMs": 6428,
+          "queueWaitMs": 63,
+          "pendingHiddenAfter": true,
+          "pendingTextAfter": "",
+          "audioContextStates": [
+            "running"
+          ]
+        },
+        {
+          "turn": 3,
+          "speaker": "sales",
+          "vi": "Dạ có chứ chị, phần này bên em đã làm sẵn cho hơn 200 khách hàng doanh nghiệp rồi ạ.",
+          "expectNotes": "\"bên em\" = we; \"khách hàng doanh nghiệp\" = enterprise clients.",
+          "vnCaptured": "Dạ có chứ chị, phần này bên em đã làm sẵn cho hơn 200 khách hàng doanh nghiệp rồi ạ.",
+          "en": "Yes, we do. We've already set this up for over two hundred corporate clients.",
+          "enState": "played",
+          "stuckCard": false,
+          "timedOut": false,
+          "errorTriggered": false,
+          "firstByteMs": 626,
+          "totalTurnMs": 5550,
+          "wallMs": 5608,
+          "queueWaitMs": 58,
+          "pendingHiddenAfter": true,
+          "pendingTextAfter": "",
+          "audioContextStates": [
+            "running"
+          ]
+        },
+        {
+          "turn": 4,
+          "speaker": "sales",
+          "vi": "Còn khi khách bên chị thanh toán qua chuyển khoản thì hệ thống tự gạch nợ luôn.",
+          "expectNotes": "\"khách bên chị\" = your customers (client's end-customers!).",
+          "vnCaptured": "Còn khi khách bên chị thanh toán qua chuyển khoản thì hệ thống tự gạch nợ luôn.",
+          "en": "And when your clients pay by bank transfer, the system automatically clears the debt.",
+          "enState": "played",
+          "stuckCard": false,
+          "timedOut": false,
+          "errorTriggered": false,
+          "firstByteMs": 540,
+          "totalTurnMs": 5351,
+          "wallMs": 5412,
+          "queueWaitMs": 61,
+          "pendingHiddenAfter": true,
+          "pendingTextAfter": "",
+          "audioContextStates": [
+            "running"
+          ]
+        },
+        {
+          "turn": 5,
+          "speaker": "customer_quote",
+          "vi": "Chị Lan hỏi lại bên em: \"Còn về phần API kết nối với ERP bên chị thì mất bao lâu em?\"",
+          "expectNotes": "Quoted customer question addressing salesperson: \"your ERP system\" vs \"you/your team\".",
+          "vnCaptured": "Chị Lan hỏi lại bên em: \"Còn về phần API kết nối với ERP bên chị thì mất bao lâu em?\"",
+          "en": "What about the API connection to our ERP, how long does that take?",
+          "enState": "played",
+          "stuckCard": false,
+          "timedOut": false,
+          "errorTriggered": false,
+          "firstByteMs": 679,
+          "totalTurnMs": 4939,
+          "wallMs": 5018,
+          "queueWaitMs": 79,
+          "pendingHiddenAfter": true,
+          "pendingTextAfter": "",
+          "audioContextStates": [
+            "running"
+          ]
+        },
+        {
+          "turn": 6,
+          "speaker": "sales",
+          "vi": "Với hệ thống ERP bên chị đang dùng thì đội kỹ thuật bên em kết nối xong trong 3 ngày làm việc ạ.",
+          "expectNotes": "\"ERP bên chị\" = your ERP; \"đội kỹ thuật bên em\" = our technical team.",
+          "vnCaptured": "Với hệ thống ERP bên chị đang dùng thì đội kỹ thuật bên em kết nối xong trong 3 ngày làm việc ạ.",
+          "en": "For the ERP system you're using, our technical team will complete the connection within three working days.",
+          "enState": "played",
+          "stuckCard": false,
+          "timedOut": false,
+          "errorTriggered": false,
+          "firstByteMs": 567,
+          "totalTurnMs": 6572,
+          "wallMs": 6615,
+          "queueWaitMs": 43,
+          "pendingHiddenAfter": true,
+          "pendingTextAfter": "",
+          "audioContextStates": [
+            "running"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "S5",
+      "title": "Technical Specs & Vietnamese Business Jargon",
+      "complexity": "High",
+      "features": [
+        "F1",
+        "F2",
+        "F5",
+        "F8"
+      ],
+      "salesContext": {
+        "companyName": "NovaCRM",
+        "productSummary": "E-Invoice, Digital Signature & Inventory Sync",
+        "targetAudience": "Operations & Finance Lead",
+        "register": "formal-technical",
+        "glossaryTerms": "hóa đơn đỏ, chữ ký số, công nợ, tồn kho, SLA 99.9%"
+      },
+      "loadMs": 1753,
+      "unlockMs": 350,
+      "avgFirstByteMs": 674,
+      "avgTotalTurnMs": 6468,
+      "stuckCardCount": 0,
+      "emptyTurnCount": 0,
+      "copyOk": true,
+      "copiedLength": 549,
+      "telemetry": {
+        "consoleErrors": [
+          {
+            "ts": 1795866029706,
+            "text": "Failed to load resource: the server responded with a status of 404 ()"
+          }
+        ],
+        "pageErrors": [],
+        "httpErrors": []
+      },
+      "defects": [],
+      "passedStrict": false,
+      "turns": [
+        {
+          "turn": 1,
+          "speaker": "sales",
+          "vi": "Bên em xuất hóa đơn đỏ VAT điện tử ngay trong ngày sau khi nhận thanh toán.",
+          "expectNotes": "\"official VAT invoice\" / \"VAT e-invoice\" (NEVER literal \"red VAT invoice\").",
+          "vnCaptured": "Bên em xuất hóa đơn đỏ VAT điện tử ngay trong ngày sau khi nhận thanh toán.",
+          "en": "We issue electronic VAT invoices on the same day after receiving payment.",
+          "enState": "played",
+          "stuckCard": false,
+          "timedOut": false,
+          "errorTriggered": false,
+          "firstByteMs": 754,
+          "totalTurnMs": 5653,
+          "wallMs": 7459,
+          "queueWaitMs": 1806,
+          "pendingHiddenAfter": true,
+          "pendingTextAfter": "",
+          "audioContextStates": [
+            "running"
+          ]
+        },
+        {
+          "turn": 2,
+          "speaker": "sales",
+          "vi": "Hợp đồng và biên bản nghiệm thu đều hỗ trợ ký bằng chữ ký số USB Token hoặc ký từ xa.",
+          "expectNotes": "\"chữ ký số\" = digital signature.",
+          "vnCaptured": "Hợp đồng và biên bản nghiệm thu đều hỗ trợ ký bằng chữ ký số USB Token hoặc ký từ xa.",
+          "en": "Both the contract and acceptance report support signing with a USB token digital signature or remote signing.",
+          "enState": "played",
+          "stuckCard": false,
+          "timedOut": false,
+          "errorTriggered": false,
+          "firstByteMs": 777,
+          "totalTurnMs": 7312,
+          "wallMs": 7380,
+          "queueWaitMs": 68,
+          "pendingHiddenAfter": true,
+          "pendingTextAfter": "",
+          "audioContextStates": [
+            "running"
+          ]
+        },
+        {
+          "turn": 3,
+          "speaker": "sales",
+          "vi": "Hệ thống hỗ trợ đồng bộ hai chiều giữa kho hàng thực tế và phần mềm bán hàng.",
+          "expectNotes": "\"đồng bộ hai chiều\" = two-way sync; inventory + POS/sales software.",
+          "vnCaptured": "Hệ thống hỗ trợ đồng bộ hai chiều giữa kho hàng thực tế và phần mềm bán hàng.",
+          "en": "The system supports two-way synchronization between the physical warehouse and the sales software.",
+          "enState": "played",
+          "stuckCard": false,
+          "timedOut": false,
+          "errorTriggered": false,
+          "firstByteMs": 591,
+          "totalTurnMs": 6001,
+          "wallMs": 6065,
+          "queueWaitMs": 64,
+          "pendingHiddenAfter": true,
+          "pendingTextAfter": "",
+          "audioContextStates": [
+            "running"
+          ]
+        },
+        {
+          "turn": 4,
+          "speaker": "sales",
+          "vi": "Quản lý có thể xem tồn kho theo từng chi nhánh và cảnh báo công nợ quá hạn theo thời gian thực.",
+          "expectNotes": "\"tồn kho\" = inventory/stock; \"công nợ quá hạn\" = overdue accounts receivable.",
+          "vnCaptured": "Quản lý có thể xem tồn kho theo từng chi nhánh và cảnh báo công nợ quá hạn theo thời gian thực.",
+          "en": "Management can view inventory by branch and receive real-time alerts for overdue debts.",
+          "enState": "played",
+          "stuckCard": false,
+          "timedOut": false,
+          "errorTriggered": false,
+          "firstByteMs": 702,
+          "totalTurnMs": 6082,
+          "wallMs": 6153,
+          "queueWaitMs": 71,
+          "pendingHiddenAfter": true,
+          "pendingTextAfter": "",
+          "audioContextStates": [
+            "running"
+          ]
+        },
+        {
+          "turn": 5,
+          "speaker": "sales",
+          "vi": "Hạ tầng máy chủ đặt tại Việt Nam, cam kết SLA 99.9% và sao lưu dữ liệu mỗi ngày.",
+          "expectNotes": "SLA 99.9% and daily backups preserved accurately.",
+          "vnCaptured": "Hạ tầng máy chủ đặt tại Việt Nam, cam kết SLA 99.9% và sao lưu dữ liệu mỗi ngày.",
+          "en": "Server infrastructure is located in Vietnam, with a 99.9% SLA guarantee and daily data backups.",
+          "enState": "played",
+          "stuckCard": false,
+          "timedOut": false,
+          "errorTriggered": false,
+          "firstByteMs": 708,
+          "totalTurnMs": 8317,
+          "wallMs": 8378,
+          "queueWaitMs": 61,
+          "pendingHiddenAfter": true,
+          "pendingTextAfter": "",
+          "audioContextStates": [
+            "running"
+          ]
+        },
+        {
+          "turn": 6,
+          "speaker": "sales",
+          "vi": "Bên em có sẵn tài liệu API chuẩn RESTful để đội IT bên anh tích hợp dễ dàng.",
+          "expectNotes": "RESTful API documentation for client's IT team.",
+          "vnCaptured": "Bên em có sẵn tài liệu API chuẩn RESTful để đội IT bên anh tích hợp dễ dàng.",
+          "en": "We have RESTful API documentation ready for your IT team to integrate easily.",
+          "enState": "played",
+          "stuckCard": false,
+          "timedOut": false,
+          "errorTriggered": false,
+          "firstByteMs": 513,
+          "totalTurnMs": 5442,
+          "wallMs": 5513,
+          "queueWaitMs": 71,
+          "pendingHiddenAfter": true,
+          "pendingTextAfter": "",
+          "audioContextStates": [
+            "running"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "S6",
+      "title": "Unfinished / Fragmented Clauses & Rapid Burst Queue Stress",
+      "complexity": "Very High",
+      "features": [
+        "F4",
+        "F7",
+        "F8",
+        "F9"
+      ],
+      "salesContext": {
+        "companyName": "NovaCRM",
+        "productSummary": "Trial & SLA Guarantee",
+        "targetAudience": "Decision Maker",
+        "register": "polite-b2b",
+        "glossaryTerms": "trial, refund, SLA"
+      },
+      "loadMs": 1676,
+      "unlockMs": 398,
+      "avgFirstByteMs": 678,
+      "avgTotalTurnMs": 4712,
+      "stuckCardCount": 0,
+      "emptyTurnCount": 0,
+      "copyOk": true,
+      "copiedLength": 377,
+      "telemetry": {
+        "consoleErrors": [
+          {
+            "ts": 1795866099067,
+            "text": "Failed to load resource: the server responded with a status of 404 ()"
+          }
+        ],
+        "pageErrors": [],
+        "httpErrors": []
+      },
+      "defects": [],
+      "passedStrict": false,
+      "turns": [
+        {
+          "turn": 1,
+          "speaker": "sales",
+          "vi": "Và nếu trong 14 ngày dùng thử mà bên anh thấy...",
+          "expectNotes": "Clause 1 of split sentence; must translate smoothly without stalling queue.",
+          "vnCaptured": "Và nếu trong 14 ngày dùng thử mà bên anh thấy...",
+          "en": "And if during the 14-day trial you find...\"",
+          "enState": "played",
+          "stuckCard": false,
+          "firstByteMs": 747,
+          "totalTurnMs": 3834,
+          "queueWaitMs": null,
+          "pendingHiddenAfter": true,
+          "pendingTextAfter": "",
+          "audioContextStates": [
+            "running"
+          ]
+        },
+        {
+          "turn": 2,
+          "speaker": "sales",
+          "vi": "...chưa phù hợp thì bên em hoàn tiền 100% không mất phí gì hết.",
+          "expectNotes": "Clause 2 continuation completing turn 1 logically.",
+          "vnCaptured": "Chưa phù hợp thì bên em hoàn tiền 100% không mất phí gì hết.",
+          "en": "If it's not suitable, we will refund 100% with no fees.",
+          "enState": "played",
+          "stuckCard": false,
+          "firstByteMs": 871,
+          "totalTurnMs": 5455,
+          "queueWaitMs": null,
+          "pendingHiddenAfter": true,
+          "pendingTextAfter": "",
+          "audioContextStates": [
+            "running"
+          ]
+        },
+        {
+          "turn": 3,
+          "speaker": "sales",
+          "vi": "Còn nếu bên anh quyết định nâng cấp lên gói năm ngay tuần này...",
+          "expectNotes": "Second split sentence part 1.",
+          "vnCaptured": "Còn nếu bên anh quyết định nâng cấp lên gói năm ngay tuần này...",
+          "en": "And if you decide to upgrade to the annual plan this week...",
+          "enState": "played",
+          "stuckCard": false,
+          "firstByteMs": 541,
+          "totalTurnMs": 3673,
+          "queueWaitMs": null,
+          "pendingHiddenAfter": true,
+          "pendingTextAfter": "",
+          "audioContextStates": [
+            "running"
+          ]
+        },
+        {
+          "turn": 4,
+          "speaker": "sales",
+          "vi": "...thì bên em giữ nguyên mức chiết khấu 20% và tặng thêm gói hỗ trợ ưu tiên.",
+          "expectNotes": "Second split sentence part 2 (20% discount + priority support).",
+          "vnCaptured": "Mọi thắc mắc phát sinh anh cứ nhắn trực tiếp cho em bất cứ lúc nào ạ.",
+          "en": "If any questions arise, feel free to message me directly anytime.",
+          "enState": "played",
+          "stuckCard": false,
+          "firstByteMs": 588,
+          "totalTurnMs": 4849,
+          "queueWaitMs": null,
+          "pendingHiddenAfter": true,
+          "pendingTextAfter": "",
+          "audioContextStates": [
+            "running"
+          ]
+        },
+        {
+          "turn": 5,
+          "speaker": "sales",
+          "vi": "Đội triển khai sẽ bàn giao tài khoản trước 5 giờ chiều nay.",
+          "expectNotes": "Rapid burst turn 5: handover before 5 PM today.",
+          "vnCaptured": "Thì bên em giữ nguyên mức chiết khấu 20% và tặng thêm gói hỗ trợ ưu tiên.",
+          "en": "We will maintain the 20% discount and include the priority support package.",
+          "enState": "played",
+          "stuckCard": false,
+          "firstByteMs": 659,
+          "totalTurnMs": 5523,
+          "queueWaitMs": null,
+          "pendingHiddenAfter": true,
+          "pendingTextAfter": "",
+          "audioContextStates": [
+            "running"
+          ]
+        },
+        {
+          "turn": 6,
+          "speaker": "sales",
+          "vi": "Mọi thắc mắc phát sinh anh cứ nhắn trực tiếp cho em bất cứ lúc nào ạ.",
+          "expectNotes": "Rapid burst turn 6: zero stuck cards or pending VN leak.",
+          "vnCaptured": "Đội triển khai sẽ bàn giao tài khoản trước 5 giờ chiều nay.",
+          "en": "The implementation team will hand over the account before 5 PM today.",
+          "enState": "played",
+          "stuckCard": false,
+          "firstByteMs": 664,
+          "totalTurnMs": 4935,
+          "queueWaitMs": null,
+          "pendingHiddenAfter": true,
+          "pendingTextAfter": "",
+          "audioContextStates": [
+            "running"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "S7",
+      "title": "B2C High-Velocity Closing, Deposit & Follow-Up Commitments",
+      "complexity": "High",
+      "features": [
+        "F1",
+        "F5",
+        "F7",
+        "F9",
+        "F10"
+      ],
+      "salesContext": {
+        "companyName": "HomeSmart VN",
+        "productSummary": "Smart Home Lock & Installation",
+        "targetAudience": "Retail Customer (Chị Thảo)",
+        "register": "friendly-b2c",
+        "glossaryTerms": "VND, Zalo, warranty"
+      },
+      "loadMs": 1440,
+      "unlockMs": 349,
+      "avgFirstByteMs": 671,
+      "avgTotalTurnMs": 6713,
+      "stuckCardCount": 0,
+      "emptyTurnCount": 0,
+      "copyOk": true,
+      "copiedLength": 616,
+      "telemetry": {
+        "consoleErrors": [
+          {
+            "ts": 1795866146752,
+            "text": "Failed to load resource: the server responded with a status of 404 ()"
+          }
+        ],
+        "pageErrors": [],
+        "httpErrors": []
+      },
+      "defects": [],
+      "passedStrict": false,
+      "turns": [
+        {
+          "turn": 1,
+          "speaker": "sales",
+          "vi": "Dạ mẫu khóa thông minh này giá trọn gói lắp đặt là 6 triệu 500 nghìn VND chị Thảo nhé.",
+          "expectNotes": "6,500,000 VND / 6.5 million VND including installation.",
+          "vnCaptured": "Dạ mẫu khóa thông minh này giá trọn gói lắp đặt là 6 triệu 500 nghìn VND chị Thảo nhé.",
+          "en": "The all-inclusive installation price for this smart lock model is 6,500,000 VND, Ms. Thao.",
+          "enState": "played",
+          "stuckCard": false,
+          "timedOut": false,
+          "errorTriggered": false,
+          "firstByteMs": 767,
+          "totalTurnMs": 7376,
+          "wallMs": 9647,
+          "queueWaitMs": 2271,
+          "pendingHiddenAfter": true,
+          "pendingTextAfter": "",
+          "audioContextStates": [
+            "running"
+          ]
+        },
+        {
+          "turn": 2,
+          "speaker": "sales",
+          "vi": "Hôm nay bên em đang miễn phí công lắp đặt tại nhà và bảo hành chính hãng 24 tháng.",
+          "expectNotes": "Free home installation and 24-month official warranty.",
+          "vnCaptured": "Hôm nay bên em đang miễn phí công lắp đặt tại nhà và bảo hành chính hãng 24 tháng.",
+          "en": "Today, we are offering free home installation and an official warranty for 24 months.",
+          "enState": "played",
+          "stuckCard": false,
+          "timedOut": false,
+          "errorTriggered": false,
+          "firstByteMs": 636,
+          "totalTurnMs": 5831,
+          "wallMs": 5885,
+          "queueWaitMs": 54,
+          "pendingHiddenAfter": true,
+          "pendingTextAfter": "",
+          "audioContextStates": [
+            "running"
+          ]
+        },
+        {
+          "turn": 3,
+          "speaker": "sales",
+          "vi": "Chị chỉ cần đặt cọc trước 30%, phần còn lại thanh toán sau khi thợ lắp xong kiểm tra ok ạ.",
+          "expectNotes": "30% deposit, balance paid after installation check.",
+          "vnCaptured": "Chị chỉ cần đặt cọc trước 30%, phần còn lại thanh toán sau khi thợ lắp xong kiểm tra ok ạ.",
+          "en": "You only need to put down a 30% deposit, and the remaining balance is paid after the technician finishes the installation and checks that everything is okay.",
+          "enState": "played",
+          "stuckCard": false,
+          "timedOut": false,
+          "errorTriggered": false,
+          "firstByteMs": 783,
+          "totalTurnMs": 9319,
+          "wallMs": 9374,
+          "queueWaitMs": 55,
+          "pendingHiddenAfter": true,
+          "pendingTextAfter": "",
+          "audioContextStates": [
+            "running"
+          ]
+        },
+        {
+          "turn": 4,
+          "speaker": "sales",
+          "vi": "Thợ kỹ thuật bên em có thể qua lắp cho nhà mình vào sáng mai từ 9 giờ đến 11 giờ.",
+          "expectNotes": "Tomorrow morning 9 AM - 11 AM installation slot.",
+          "vnCaptured": "Thợ kỹ thuật bên em có thể qua lắp cho nhà mình vào sáng mai từ 9 giờ đến 11 giờ.",
+          "en": "Our technician can come over to install it for you tomorrow morning between 9 AM and 11 AM.",
+          "enState": "played",
+          "stuckCard": false,
+          "timedOut": false,
+          "errorTriggered": false,
+          "firstByteMs": 672,
+          "totalTurnMs": 6270,
+          "wallMs": 6352,
+          "queueWaitMs": 82,
+          "pendingHiddenAfter": true,
+          "pendingTextAfter": "",
+          "audioContextStates": [
+            "running"
+          ]
+        },
+        {
+          "turn": 5,
+          "speaker": "sales",
+          "vi": "Em sẽ gửi ảnh mẫu thực tế và phiếu bảo hành điện tử qua Zalo cho chị ngay sau cuộc gọi này.",
+          "expectNotes": "Send real photos and e-warranty via Zalo right after call.",
+          "vnCaptured": "Em sẽ gửi ảnh mẫu thực tế và phiếu bảo hành điện tử qua Zalo cho chị ngay sau cuộc gọi này.",
+          "en": "I will send the actual sample photos and the electronic warranty card via Zalo immediately after this call.",
+          "enState": "played",
+          "stuckCard": false,
+          "timedOut": false,
+          "errorTriggered": false,
+          "firstByteMs": 499,
+          "totalTurnMs": 6688,
+          "wallMs": 6741,
+          "queueWaitMs": 53,
+          "pendingHiddenAfter": true,
+          "pendingTextAfter": "",
+          "audioContextStates": [
+            "running"
+          ]
+        },
+        {
+          "turn": 6,
+          "speaker": "sales",
+          "vi": "Chị xác nhận giúp em địa chỉ giao hàng và số điện thoại nhận tin nhắn nhé ạ.",
+          "expectNotes": "Polite closing confirmation of delivery address and phone number.",
+          "vnCaptured": "Chị xác nhận giúp em địa chỉ giao hàng và số điện thoại nhận tin nhắn nhé ạ.",
+          "en": "Please confirm your delivery address and the phone number for text messages.",
+          "enState": "played",
+          "stuckCard": false,
+          "timedOut": false,
+          "errorTriggered": false,
+          "firstByteMs": 667,
+          "totalTurnMs": 4792,
+          "wallMs": 4851,
+          "queueWaitMs": 59,
+          "pendingHiddenAfter": true,
+          "pendingTextAfter": "",
+          "audioContextStates": [
+            "running"
+          ]
+        }
+      ]
+    }
+  ],
+  "fakeMicProbes": [
+    {
+      "scenarioId": "S1",
+      "wavFile": "s1_pitch.wav",
+      "micStarted": true,
+      "micConnectMs": 3493,
+      "micConnectError": null,
+      "timedOut": false,
+      "vnItems": [
+        {
+          "vnState": "translated",
+          "text": "Chào anh Minh, bên em là Novam. Hôm nay em xin phép trình bày nhanh gói Enterprise quản lý đội sale ạ.",
+          "rawText": "Chào anh Minh, bên em là Novam. Hôm nay em xin phép trình bày nhanh gói Enterprise quản lý đội sale ạ."
+        }
+      ],
+      "enItems": [
+        {
+          "enState": "played",
+          "text": "Hello Mr. Minh, this is Novam. Today I would like to briefly present our Enterprise package for sales team management.",
+          "rawText": "Hello Mr. Minh, this is Novam. Today I would like to briefly present our Enterprise package for sales team management.",
+          "hasHighlightSpans": false
+        }
+      ],
+      "latencyRows": [
+        {
+          "preview": "#1 Hello Mr. Minh, this is No…",
+          "timing": "443 ms (Tổng: 7020 ms)"
+        }
+      ],
+      "micLabelAfterStop": "Bật mic",
+      "badgeAfterStop": "idle",
+      "audioContextStates": [
+        "running",
+        "closed"
+      ],
+      "telemetry": {
+        "consoleErrors": [
+          {
+            "ts": 1795865839559,
+            "text": "Failed to load resource: the server responded with a status of 404 ()"
+          },
+          {
+            "ts": 1795865840693,
+            "text": "Failed to load resource: the server responded with a status of 404 ()"
+          }
+        ],
+        "pageErrors": [],
+        "httpErrors": []
+      }
+    },
+    {
+      "scenarioId": "S2",
+      "wavFile": "s2_pricing_vnd.wav",
+      "micStarted": true,
+      "micConnectMs": 2721,
+      "micConnectError": null,
+      "timedOut": false,
+      "vnItems": [
+        {
+          "vnState": "translated",
+          "text": "Hiện tại gói đó đang ưu đãi 20%, chỉ còn 12 triệu đồng một năm cho 10 tài khoản ạ.",
+          "rawText": "Hiện tại gói đó đang ưu đãi 20%, chỉ còn 12 triệu đồng một năm cho 10 tài khoản ạ."
+        }
+      ],
+      "enItems": [
+        {
+          "enState": "played",
+          "text": "That package is currently 20% off, priced at 12 million VND per year for 10 accounts.",
+          "rawText": "That package is currently 20% off, priced at 12 million VND per year for 10 accounts.",
+          "hasHighlightSpans": false
+        }
+      ],
+      "latencyRows": [
+        {
+          "preview": "#1 That package is currently …",
+          "timing": "642 ms (Tổng: 7160 ms)"
+        }
+      ],
+      "micLabelAfterStop": "Bật mic",
+      "badgeAfterStop": "idle",
+      "audioContextStates": [
+        "running",
+        "closed"
+      ],
+      "telemetry": {
+        "consoleErrors": [
+          {
+            "ts": 1795865906701,
+            "text": "Failed to load resource: the server responded with a status of 404 ()"
+          },
+          {
+            "ts": 1795865907310,
+            "text": "Failed to load resource: the server responded with a status of 404 ()"
+          }
+        ],
+        "pageErrors": [],
+        "httpErrors": []
+      }
+    },
+    {
+      "scenarioId": "S3",
+      "wavFile": "s3_filler_correction.wav",
+      "micStarted": true,
+      "micConnectMs": 2849,
+      "micConnectError": null,
+      "timedOut": false,
+      "vnItems": [
+        {
+          "vnState": "translated",
+          "text": "Bên em giảm không bên em tặng thêm 2 tháng sử dụng miễn phí cho đội mình nhé.",
+          "rawText": "Bên em giảm không bên em tặng thêm 2 tháng sử dụng miễn phí cho đội mình nhé."
+        }
+      ],
+      "enItems": [
+        {
+          "enState": "played",
+          "text": "We are offering your team an additional two months of free use.",
+          "rawText": "We are offering your team an additional two months of free use.",
+          "hasHighlightSpans": false
+        }
+      ],
+      "latencyRows": [
+        {
+          "preview": "#1 We are offering your team …",
+          "timing": "182 ms (Tổng: 4246 ms)"
+        }
+      ],
+      "micLabelAfterStop": "Bật mic",
+      "badgeAfterStop": "idle",
+      "audioContextStates": [
+        "running",
+        "closed"
+      ],
+      "telemetry": {
+        "consoleErrors": [
+          {
+            "ts": 1795865969311,
+            "text": "Failed to load resource: the server responded with a status of 404 ()"
+          },
+          {
+            "ts": 1795865970929,
+            "text": "Failed to load resource: the server responded with a status of 404 ()"
+          }
+        ],
+        "pageErrors": [],
+        "httpErrors": []
+      }
+    },
+    {
+      "scenarioId": "S5",
+      "wavFile": "s4_jargon_vat.wav",
+      "micStarted": true,
+      "micConnectMs": 3640,
+      "micConnectError": null,
+      "timedOut": false,
+      "vnItems": [
+        {
+          "vnState": "translated",
+          "text": "Bên em xuất hóa đơn đỏ VAT điện tử. Hỗ trợ chữ ký số và theo dõi công nợ tự động ạ.",
+          "rawText": "Bên em xuất hóa đơn đỏ VAT điện tử. Hỗ trợ chữ ký số và theo dõi công nợ tự động ạ."
+        }
+      ],
+      "enItems": [
+        {
+          "enState": "played",
+          "text": "We issue electronic VAT invoices. We support digital signatures and automatic debt tracking.",
+          "rawText": "We issue electronic VAT invoices. We support digital signatures and automatic debt tracking.",
+          "hasHighlightSpans": false
+        }
+      ],
+      "latencyRows": [
+        {
+          "preview": "#1 We issue electronic VAT in…",
+          "timing": "163 ms (Tổng: 6471 ms)"
+        }
+      ],
+      "micLabelAfterStop": "Bật mic",
+      "badgeAfterStop": "idle",
+      "audioContextStates": [
+        "running",
+        "closed"
+      ],
+      "telemetry": {
+        "consoleErrors": [
+          {
+            "ts": 1795866070539,
+            "text": "Failed to load resource: the server responded with a status of 404 ()"
+          },
+          {
+            "ts": 1795866071082,
+            "text": "Failed to load resource: the server responded with a status of 404 ()"
+          }
+        ],
+        "pageErrors": [],
+        "httpErrors": []
+      }
+    },
+    {
+      "scenarioId": "S6",
+      "wavFile": "s5_unfinished_pause.wav",
+      "micStarted": true,
+      "micConnectMs": 2566,
+      "micConnectError": null,
+      "timedOut": false,
+      "vnItems": [
+        {
+          "vnState": "translated",
+          "text": "Và nếu trong 14 ngày dùng thử mà bên anh thấy",
+          "rawText": "Và nếu trong 14 ngày dùng thử mà bên anh thấy"
+        }
+      ],
+      "enItems": [
+        {
+          "enState": "played",
+          "text": "And if during the 14-day trial you find",
+          "rawText": "And if during the 14-day trial you find",
+          "hasHighlightSpans": false
+        }
+      ],
+      "latencyRows": [
+        {
+          "preview": "#1 And if during the 14-day t…",
+          "timing": "447 ms (Tổng: 3561 ms)"
+        }
+      ],
+      "micLabelAfterStop": "Bật mic",
+      "badgeAfterStop": "idle",
+      "audioContextStates": [
+        "running",
+        "closed"
+      ],
+      "telemetry": {
+        "consoleErrors": [
+          {
+            "ts": 1795866129882,
+            "text": "Failed to load resource: the server responded with a status of 404 ()"
+          },
+          {
+            "ts": 1795866130424,
+            "text": "Failed to load resource: the server responded with a status of 404 ()"
+          }
+        ],
+        "pageErrors": [],
+        "httpErrors": []
+      }
+    }
+  ],
+  "summary": {
+    "tier1": null,
+    "tier2": null,
+    "tier3": null,
+    "tier4": {
+      "scenarioCount": 7,
+      "turnCount": 42,
+      "strictPassedScenarios": 0,
+      "fakeMicProbeCount": 5
+    },
+    "totalFailures": 0,
+    "judgeSummary": null
+  }
+}

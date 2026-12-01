@@ -1,5 +1,10 @@
 import { GoogleGenAI } from '@google/genai';
-import { STRICT_TRANSLATOR_PROMPT } from '../filler-filter.js';
+import {
+  DEFAULT_SALES_CONTEXT,
+  buildSalesSystemInstruction,
+  extractCustomVocabulary,
+  normalizeSalesContext,
+} from '../public/sales-context.js';
 import {
   createProfileStore,
   getOrCreateOwnerSession,
@@ -19,23 +24,30 @@ function getStore() {
   return cachedStore;
 }
 
+export async function createEphemeralLiveToken(activeKey) {
+  const nowMs = Date.now();
+  const expireTime = new Date(nowMs + 60 * 60 * 1000).toISOString();
+  const newSessionExpireTime = new Date(nowMs + 30 * 60 * 1000).toISOString();
+  const client = new GoogleGenAI({
+    apiKey: activeKey,
+    vertexai: false,
+    httpOptions: { apiVersion: 'v1beta' },
+  });
+  const token = await client.authTokens.create({
+    config: {
+      uses: 50,
+      expireTime,
+      newSessionExpireTime,
+    },
+  });
+  return token?.name || null;
+}
+
 async function createOrCoalesceToken(activeKey, cacheKey) {
   if (inflightTokenPromises.has(cacheKey)) {
     return inflightTokenPromises.get(cacheKey);
   }
-  const p = (async () => {
-    const client = new GoogleGenAI({
-      apiKey: activeKey,
-      vertexai: false,
-      httpOptions: { apiVersion: 'v1alpha' },
-    });
-    const token = await client.authTokens.create({
-      config: {
-        uses: 50,
-      },
-    });
-    return token?.name || null;
-  })();
+  const p = createEphemeralLiveToken(activeKey);
   inflightTokenPromises.set(cacheKey, p);
   try {
     return await p;
@@ -65,8 +77,18 @@ export default async function handler(req, res) {
   const model = req.body?.model || req.query?.model || DEFAULT_MODEL;
   const pin = req.body?.pin ?? req.query?.pin ?? null;
   const requireDefaultUnlock = Boolean(
-    req.body?.requireUnlock || req.headers['x-glt-client'] === 'web'
+    req.body?.requireUnlock || req.headers?.['x-glt-client'] === 'web'
   );
+  const rawSalesContext =
+    req.body?.salesContext ?? req.query?.salesContext ?? DEFAULT_SALES_CONTEXT;
+  const normalizedContext = normalizeSalesContext(rawSalesContext);
+  const isTranslatePreview = String(model).includes('translate');
+  const systemInstruction = buildSalesSystemInstruction(normalizedContext, {
+    model,
+    isTranslatePreview,
+    mode: 'live',
+  });
+  const customVocabulary = extractCustomVocabulary(normalizedContext, 100);
   const defaultServerApiKey = process.env.GEMINI_API_KEY || '';
 
   let resolved;
@@ -96,12 +118,14 @@ export default async function handler(req, res) {
     return res.status(200).json({
       token: tokenName,
       model,
+      apiVersion: 'v1beta',
       profileId: resolved.profileId,
       profileName: resolved.profileName,
       voiceGender: resolved.voiceGender,
       voiceName: resolved.voiceName,
       voiceLabel: resolved.voiceLabel,
-      systemInstruction: STRICT_TRANSLATOR_PROMPT,
+      systemInstruction,
+      customVocabulary,
     });
   } catch (err) {
     const cleanMsg = sanitizeSecretFromText(

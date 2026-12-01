@@ -7,6 +7,8 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="description" content="Nói tiếng Việt. Nghe và đọc bản dịch tiếng Anh trực tiếp." />
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <link rel="shortcut icon" href="/favicon.svg" />
   <link rel="manifest" href="/manifest.json" />
   <link rel="preload" href="/fonts/BeVietnamPro-ExtraBold.ttf" as="font" type="font/ttf" crossorigin />
   <title>Việt → Anh · Phiên dịch trực tiếp</title>
@@ -165,6 +167,50 @@
           </button>
         </div>
 
+        <details id="salesContextDetails" class="sales-context-details session-details">
+          <summary id="salesContextSummary">Ngữ cảnh Sale <span id="salesContextSummaryTag" class="sales-context-tag">B2B Trang trọng · Việt → Anh</span> <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 9 7 7 7-7"/></svg></summary>
+          <div class="details-body sales-context-body">
+            <div class="sales-context-field">
+              <span class="field-label">Chiều phiên dịch</span>
+              <div class="sales-direction-options" role="group" aria-label="Chọn chiều phiên dịch">
+                <button id="btnDirViToEn" type="button" data-direction="vi-to-en" aria-pressed="true">Việt → Anh (Sale)</button>
+                <button id="btnDirTwoWay" type="button" data-direction="two-way" aria-pressed="false">Hai chiều</button>
+              </div>
+              <p id="salesDirectionHint" class="field-help sales-context-hint" hidden>Chế độ hai chiều hoạt động đầy đủ nhất trên mô hình gemini-3.8-live.</p>
+            </div>
+            <div class="sales-context-field">
+              <label class="field-label" for="salesRegisterSelect">Giọng điệu (Register)</label>
+              <select id="salesRegisterSelect">
+                <option value="b2b-formal">B2B Trang trọng</option>
+                <option value="consultative">Tư vấn giải pháp</option>
+                <option value="friendly">Thân thiện</option>
+              </select>
+            </div>
+            <div class="sales-context-grid">
+              <div class="sales-context-field">
+                <label class="field-label" for="salesCompanyInput">Công ty / Bên bán</label>
+                <input id="salesCompanyInput" type="text" maxlength="120" placeholder="VD: VietCloud Solutions" autocomplete="off" />
+              </div>
+              <div class="sales-context-field">
+                <label class="field-label" for="salesProductInput">Sản phẩm / Gói dịch vụ</label>
+                <input id="salesProductInput" type="text" maxlength="400" placeholder="VD: Phần mềm CRM B2B, gói Enterprise 12 triệu/tháng" autocomplete="off" />
+              </div>
+            </div>
+            <div class="sales-context-field">
+              <label class="field-label" for="salesCustomerNoteInput">Bối cảnh khách hàng / Cuộc gọi</label>
+              <textarea id="salesCustomerNoteInput" rows="2" maxlength="400" placeholder="VD: Khách hàng ngành bán lẻ, đang quan tâm hóa đơn đỏ, công nợ 30 ngày và SLA 24h"></textarea>
+            </div>
+            <div class="sales-context-field">
+              <label class="field-label" for="salesGlossaryInput">Từ điển chuyên ngành / Thuật ngữ riêng</label>
+              <textarea id="salesGlossaryInput" rows="2" maxlength="2000" placeholder="VD: hóa đơn đỏ = official VAT invoice, ERP Pro, SKU-2026"></textarea>
+            </div>
+            <div class="sales-context-actions">
+              <button id="btnApplySalesContext" class="profile-action profile-action--primary" type="button">Áp dụng ngữ cảnh</button>
+              <button id="btnResetSalesContext" class="profile-action" type="button">Đặt lại</button>
+            </div>
+          </div>
+        </details>
+
         <details id="sessionDetails" class="session-details">
           <summary>Chi tiết phiên <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 9 7 7 7-7"/></svg></summary>
           <div class="details-body">
@@ -197,6 +243,14 @@
   </main>
   <div id="feedback" class="feedback" role="status" aria-live="polite"></div>
   <audio id="bgKeepAliveAudio" playsinline loop hidden></audio>
+  <script type="importmap">
+    {
+      "imports": {
+        "https://esm.sh/@google/genai": "/vendor/genai.mjs",
+        "p-retry": "/vendor/p-retry.mjs"
+      }
+    }
+  </script>
   <script type="module" src="/app.js"></script>
 </body>
 </html>

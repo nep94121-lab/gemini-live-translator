@@ -1,18 +1,22 @@
 /**
  * AudioWorkletProcessor thu âm chuẩn 16kHz PCM 16-bit Little-Endian,
  * tích hợp:
- * - Tự động chuẩn hóa tần số lấy mẫu về 16000Hz nếu thiết bị chạy ở 44.1kHz / 48kHz
+ * - Bộ lọc thông thấp 1 cực (anti-aliasing 7.2kHz) + nội suy tuyến tính liên khung khi downsample về 16000Hz
  * - Bộ đệm đón đầu (Pre-roll Ring Buffer 240ms) chống mất phụ âm đầu câu
- * - Khuếch đại mềm (Soft-knee Makeup Gain 2.2x) giúp giọng nhỏ vẫn rõ nét
- * - Hysteresis Noise Gate & 900ms đuôi im lặng chuẩn cho Gemini Live VAD
+ * - Khuếch đại mềm (Soft-knee Makeup Gain 2.2x) + chống vọng loa (echo-guard) khi loa đang phát
+ * - Đóng gói 60ms (960 mẫu) + Hysteresis VAD (~580ms) + đuôi tắt dần 64ms (1024 mẫu)
  */
 class PcmNoiseGateProcessor extends AudioWorkletProcessor {
   constructor() {
     super();
     this.noiseThreshold = 0.003; // Ngưỡng bắt đầu giọng nói (phù hợp mic thực tế 0.002-0.025)
-    this.silenceMsThreshold = 850; // Thời gian nghỉ tự nhiên giữa các vế câu tiếng Việt (ms)
+    this.silenceMsThreshold = 580; // Thời gian nghỉ tự nhiên giữa các vế câu tiếng Việt (ms)
     this.minVoiceMs = 220; // Bỏ qua tiếng click/chạm mic ngắn < 220ms
     this.speechGain = 2.2; // Khuếch đại mềm cho giọng nói nhỏ
+
+    this.speakerPlaying = false;
+    this.echoThresholdBoost = 1.6;
+    this.echoGainAttenuation = 0.72;
 
     this.isSpeaking = false;
     this.lastVoiceTimeMs = 0;
@@ -25,13 +29,17 @@ class PcmNoiseGateProcessor extends AudioWorkletProcessor {
     this.preRollWrite = 0;
     this.preRollCount = 0;
 
-    // Bộ đệm gửi đi (2048 mẫu = 128ms mỗi gói ở 16kHz)
-    this.bufferSize = 2048;
+    // Bộ đệm gửi đi (960 mẫu = 60ms mỗi gói ở 16kHz)
+    this.bufferSize = 960;
     this.accumBuffer = new Int16Array(this.bufferSize);
     this.accumIndex = 0;
 
-    // Bộ tích lũy lấy mẫu xuống 16kHz khi AudioContext phần cứng chạy > 16kHz
+    // Trạng thái lọc thông thấp & nội suy tuyến tính liên tục khi downsample về 16kHz
     this.resamplePos = 0;
+    this.lpState = 0;
+    this.prevSample = 0;
+    this.lastOutputSample = 0;
+    this._lpBuf = null;
 
     this.port.onmessage = (event) => {
       const data = event.data || {};
@@ -39,15 +47,36 @@ class PcmNoiseGateProcessor extends AudioWorkletProcessor {
         this.noiseThreshold = Math.max(0.0008, data.noiseThreshold);
       }
       if (typeof data.silenceMsThreshold === 'number') {
-        this.silenceMsThreshold = Math.max(400, data.silenceMsThreshold);
+        this.silenceMsThreshold = Math.max(
+          350,
+          Math.min(2000, data.silenceMsThreshold)
+        );
       }
       if (typeof data.speechGain === 'number') {
         this.speechGain = Math.max(1.0, Math.min(4.0, data.speechGain));
+      }
+      if (data.type === 'setSpeakerPlaying') {
+        this.speakerPlaying = Boolean(data.playing ?? data.speakerPlaying);
+      } else if (typeof data.speakerPlaying === 'boolean') {
+        this.speakerPlaying = data.speakerPlaying;
+      }
+      if (typeof data.echoThresholdBoost === 'number') {
+        this.echoThresholdBoost = Math.max(
+          1.0,
+          Math.min(3.0, data.echoThresholdBoost)
+        );
+      }
+      if (typeof data.echoGainAttenuation === 'number') {
+        this.echoGainAttenuation = Math.max(
+          0.3,
+          Math.min(1.0, data.echoGainAttenuation)
+        );
       }
     };
   }
 
   _pushSample16k(int16Sample, rms) {
+    this.lastOutputSample = int16Sample;
     this.accumBuffer[this.accumIndex++] = int16Sample;
     if (this.accumIndex >= this.bufferSize) {
       this.flushBuffer(rms);
@@ -74,11 +103,18 @@ class PcmNoiseGateProcessor extends AudioWorkletProcessor {
     this.preRollCount = 0;
   }
 
-  _appendCleanSilenceTail(samplesCount = 11200) {
-    // Đẩy ~700ms mẫu 0 vào cuối câu để bộ phát hiện giọng nói của Gemini nhận diện dứt câu tức thì
-    for (let i = 0; i < samplesCount; i++) {
+  _appendCleanSilenceTail(samplesCount = 1024) {
+    // Đẩy 64ms đuôi tắt dần mượt từ mẫu cuối rồi 0 để dứt câu tự nhiên không tạo tiếng click
+    const fadeLen = Math.min(64, samplesCount);
+    const startSample = this.lastOutputSample || 0;
+    for (let i = 0; i < fadeLen; i++) {
+      const decayed = Math.round(startSample * (1 - (i + 1) / fadeLen));
+      this._pushSample16k(decayed, 0);
+    }
+    for (let i = fadeLen; i < samplesCount; i++) {
       this._pushSample16k(0, 0);
     }
+    this.lastOutputSample = 0;
     this.flushBuffer(0);
   }
 
@@ -88,7 +124,8 @@ class PcmNoiseGateProcessor extends AudioWorkletProcessor {
 
     const channelData = input[0];
     const inLen = channelData.length;
-    const actualRate = typeof sampleRate === 'number' && sampleRate > 0 ? sampleRate : 16000;
+    const actualRate =
+      typeof sampleRate === 'number' && sampleRate > 0 ? sampleRate : 16000;
 
     // 1. Tính năng lượng RMS trên khung gốc
     let sumSquares = 0;
@@ -98,21 +135,45 @@ class PcmNoiseGateProcessor extends AudioWorkletProcessor {
     }
     const rms = Math.sqrt(sumSquares / inLen);
 
-    // 2. Chuyển đổi sang mẫu 16kHz + khuếch đại mềm (Soft-knee tanh)
+    const effectiveGain = this.speakerPlaying
+      ? Math.max(1.0, this.speechGain * this.echoGainAttenuation)
+      : this.speechGain;
+
+    // 2. Chuyển đổi sang mẫu 16kHz (lọc thông thấp 7.2kHz + nội suy tuyến tính) + khuếch đại mềm
     const ratio = actualRate / 16000;
     const outSamples = [];
     if (Math.abs(ratio - 1) < 0.01) {
       for (let i = 0; i < inLen; i++) {
-        const boosted = Math.tanh(channelData[i] * this.speechGain);
+        const boosted = Math.tanh(channelData[i] * effectiveGain);
         outSamples.push(boosted < 0 ? boosted * 0x8000 : boosted * 0x7fff);
       }
+      this.prevSample = channelData[inLen - 1];
     } else {
-      while (this.resamplePos < inLen) {
-        const idx = Math.min(inLen - 1, Math.floor(this.resamplePos));
-        const boosted = Math.tanh(channelData[idx] * this.speechGain);
+      if (!this._lpBuf || this._lpBuf.length < inLen) {
+        this._lpBuf = new Float32Array(inLen);
+      }
+      const filtered = this._lpBuf;
+      const dt = 1 / actualRate;
+      const rc = 1 / (2 * Math.PI * 7200);
+      const alpha = dt / (rc + dt);
+      let lp = this.lpState;
+      for (let i = 0; i < inLen; i++) {
+        lp = lp + alpha * (channelData[i] - lp);
+        filtered[i] = lp;
+      }
+      this.lpState = lp;
+
+      while (this.resamplePos < inLen - 1) {
+        const idx0 = Math.floor(this.resamplePos);
+        const frac = this.resamplePos - idx0;
+        const s0 = idx0 < 0 ? this.prevSample : filtered[idx0];
+        const s1 = filtered[idx0 + 1];
+        const interp = s0 + frac * (s1 - s0);
+        const boosted = Math.tanh(interp * effectiveGain);
         outSamples.push(boosted < 0 ? boosted * 0x8000 : boosted * 0x7fff);
         this.resamplePos += ratio;
       }
+      this.prevSample = filtered[inLen - 1];
       this.resamplePos -= inLen;
     }
 
@@ -120,9 +181,10 @@ class PcmNoiseGateProcessor extends AudioWorkletProcessor {
     this.processedSamples16k += outSamples.length;
     const nowMs = (this.processedSamples16k / 16000) * 1000;
 
-    // 3. Hysteresis VAD: ngưỡng duy trì câu thấp hơn ngưỡng bắt đầu để không cắt giữa chừng
-    const startGate = this.noiseThreshold;
-    const holdGate = Math.max(0.0009, this.noiseThreshold * 0.35);
+    // 3. Hysteresis VAD + echo-guard boost khi loa đang phát
+    const gateMultiplier = this.speakerPlaying ? this.echoThresholdBoost : 1.0;
+    const startGate = this.noiseThreshold * gateMultiplier;
+    const holdGate = Math.max(0.0009, startGate * 0.35);
     const aboveGate = rms >= (this.isSpeaking ? holdGate : startGate);
 
     if (aboveGate) {
@@ -142,7 +204,7 @@ class PcmNoiseGateProcessor extends AudioWorkletProcessor {
       const voicedMs = Math.round(this.activeVoiceMs);
       this.activeVoiceMs = 0;
       if (voicedMs >= this.minVoiceMs) {
-        this._appendCleanSilenceTail(11200);
+        this._appendCleanSilenceTail(1024);
         this.port.postMessage({
           type: 'speech_end',
           silenceMs: Math.round(nowMs - this.lastVoiceTimeMs),
@@ -165,7 +227,7 @@ class PcmNoiseGateProcessor extends AudioWorkletProcessor {
       return true;
     }
 
-    // 5. Khi đang trong câu nói (kể cả nhịp nghỉ ngắn giữa các từ): giữ nguyên 100% biên độ âm thanh
+    // 5. Khi đang trong câu nói: giữ nguyên 100% biên độ âm thanh
     for (let i = 0; i < outSamples.length; i++) {
       this._pushSample16k(outSamples[i], rms);
     }

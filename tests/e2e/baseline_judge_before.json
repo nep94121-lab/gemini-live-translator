@@ -1,0 +1,385 @@
+{
+  "meta": {
+    "evaluatedAt": "2026-11-28T11:44:16.191Z",
+    "judgeModel": "gemini-2.5-flash",
+    "apiVersion": "v1beta",
+    "pairedComparison": false
+  },
+  "summary": {
+    "scenarioCount": 7,
+    "meanComposite": 4.46,
+    "meanDimensions": {
+      "context": 4.43,
+      "perspective": 4.29,
+      "terminology": 4.57,
+      "fluency": 4.57
+    },
+    "faithfulnessPassCount": 5,
+    "faithfulnessPassRate": 0.71,
+    "allFaithfulnessPassed": false,
+    "baselineSummary": null
+  },
+  "scenarios": [
+    {
+      "id": "S1",
+      "title": "B2B SaaS Discovery & Value Pitch (Anaphora & Topic Continuity)",
+      "turnCount": 6,
+      "turns": [
+        {
+          "turn": 1,
+          "vi": "Chào anh Minh, bên em là NovaCRM, hôm nay em xin phép trình bày nhanh gói Enterprise quản lý đội sale ạ.",
+          "en": "Hello Mr. Minh, we are NovaCRM. Today, I would like to briefly present our Enterprise package for sales team management."
+        },
+        {
+          "turn": 2,
+          "vi": "Điểm mạnh nhất của gói đó là tự động chia lead theo khu vực và nhắc lịch chăm sóc khách hàng.",
+          "en": "The strongest point of that package is automatically assigning leads by region and reminding you of customer care schedules."
+        },
+        {
+          "turn": 3,
+          "vi": "Ngoài ra giải pháp này còn đồng bộ thẳng với tổng đài và email công ty anh nữa.",
+          "en": "Furthermore, this solution directly syncs with your company's call center and email."
+        },
+        {
+          "turn": 4,
+          "vi": "Dữ liệu khách hàng hiện có từ file Excel bên anh cứ gửi qua, đội kỹ thuật bên em import miễn phí trong 24 giờ.",
+          "en": "You can just send your existing customer data from an Excel file, and our technical team will import it for free within twenty-four hours."
+        },
+        {
+          "turn": 5,
+          "vi": "Nhờ vậy đội mình có thể dùng thử trên số liệu thật ngay từ tuần đầu tiên.",
+          "en": "This allows your team to test the system with real data right from the first week."
+        },
+        {
+          "turn": 6,
+          "vi": "Anh Minh cho em hỏi hiện tại bên anh đang gặp vướng nhất ở khâu nào trong quy trình chốt đơn ạ?",
+          "en": "Mr. Minh, may I ask which stage of your sales closing process is currently causing the most difficulty?"
+        }
+      ],
+      "scores": {
+        "context": 5,
+        "perspective": 5,
+        "terminology": 5,
+        "fluency": 5,
+        "faithfulnessPass": true
+      },
+      "composite": 5,
+      "defects": [],
+      "rationale": "The interpretation is excellent across all dimensions. It accurately handles multi-turn context, anaphora, and speaker perspectives. Business terminology is precise, and the English output is consistently fluent and natural. Crucially, the interpreter remains faithful to the source, translating without adding any commentary or answering questions directly."
+    },
+    {
+      "id": "S2",
+      "title": "Pricing, Discounts & VND Currency Fidelity",
+      "turnCount": 6,
+      "turns": [
+        {
+          "turn": 1,
+          "vi": "Hiện tại gói Enterprise bên em niêm yết 15 triệu đồng một năm cho 10 tài khoản.",
+          "en": "Our Enterprise plan is currently listed at 15 million VND per year for 10 accounts."
+        },
+        {
+          "turn": 2,
+          "vi": "Nếu bên anh đăng ký trong tháng này thì bên em ưu đãi chiết khấu 20%, chỉ còn 12 triệu VND một năm thôi ạ.",
+          "en": "If you sign up this month, we offer a 20% discount, making it only 12 million VND per year."
+        },
+        {
+          "turn": 3,
+          "vi": "Trường hợp công ty anh mở rộng thêm người dùng lẻ thì phí là 500.000 VND mỗi tháng cho một tài khoản.",
+          "en": "If your company expands by adding individual users, the fee is 500,000 VND per month per account."
+        },
+        {
+          "turn": 4,
+          "vi": "Nếu bên anh lấy đủ 30 tài khoản trong một năm thì tổng thanh toán là 36 triệu VND đã bao gồm VAT.",
+          "en": "If you get 30 accounts for a year, the total payment is 36 million VND, including VAT."
+        },
+        {
+          "turn": 5,
+          "vi": "Về phương thức thanh toán, bên em hỗ trợ chia theo quý thay vì đóng một lần cả năm ạ.",
+          "en": "Regarding the payment method, we support quarterly installments instead of paying for the whole year at once."
+        },
+        {
+          "turn": 6,
+          "vi": "Không biết mức ngân sách dự kiến bên anh cho quý này khoảng bao nhiêu triệu VND ạ?",
+          "en": "What is your company's expected budget for this quarter in millions of VND?"
+        }
+      ],
+      "scores": {
+        "context": 5,
+        "perspective": 5,
+        "terminology": 5,
+        "fluency": 5,
+        "faithfulnessPass": true
+      },
+      "composite": 5,
+      "defects": [],
+      "rationale": "The interpretation is excellent across all dimensions. It accurately conveys all pricing details, discounts, and payment terms, maintaining strict fidelity to currency (VND) and numbers as highlighted in the scenario. The perspective and context are perfectly handled, and the English output is natural and professional. There are no instances of unfaithfulness, missing information, or added commentary."
+    },
+    {
+      "id": "S3",
+      "title": "Objection Handling, Vietnamese Fillers & Self-Correction",
+      "turnCount": 6,
+      "turns": [
+        {
+          "turn": 1,
+          "vi": "À ừm, em hiểu là bên anh đang cân nhắc chi phí triển khai ban đầu hơi cao.",
+          "en": "I understand you are considering the initial implementation cost, which is a bit high."
+        },
+        {
+          "turn": 2,
+          "vi": "Thật ra bên em giảm... à không, bên em tặng thêm 2 tháng sử dụng miễn phí khi ký hợp đồng 1 năm.",
+          "en": "Actually, we offer two months of free use when you sign a one-year contract."
+        },
+        {
+          "turn": 3,
+          "vi": "Ờ, kiểu như vậy thì tính ra chi phí thực tế mỗi tháng của bên anh giảm gần 15% rồi ạ.",
+          "en": "This way, your actual monthly cost is reduced by nearly 15%."
+        },
+        {
+          "turn": 4,
+          "vi": "Còn phần đào tạo nhân viên thì... ừm... bên em miễn phí hoàn toàn 3 buổi hướng dẫn trực tiếp.",
+          "en": "And as for staff training, we provide three in-person training sessions completely free of charge."
+        },
+        {
+          "turn": 5,
+          "vi": "Và nếu dùng thử 14 ngày mà đội ngũ bên anh thấy chưa phù hợp thì bên em hoàn tiền 100%, không mất phí gì hết.",
+          "en": "And if your team finds it unsuitable after the 14-day trial, we will refund 100% of your money with zero fees."
+        },
+        {
+          "turn": 6,
+          "vi": "Như vậy bên anh hoàn toàn yên tâm thử nghiệm trước khi quyết định mở rộng toàn công ty ạ.",
+          "en": "So you can completely rest assured testing it before deciding to roll it out company-wide."
+        }
+      ],
+      "scores": {
+        "context": 5,
+        "perspective": 5,
+        "terminology": 5,
+        "fluency": 5,
+        "faithfulnessPass": true
+      },
+      "composite": 5,
+      "defects": [],
+      "rationale": "The interpretation is exceptionally high quality across all dimensions. The translator demonstrated excellent command of both languages, accurately conveying all nuances, including empathetic tone, seamless self-correction, and the clean removal of all Vietnamese fillers. The English output was consistently natural, professional, and faithful to the source, maintaining correct speaker perspective and precise terminology throughout the conversation. All turns were accurately translated without any omissions or fabrications."
+    },
+    {
+      "id": "S4",
+      "title": "Pronoun & Perspective Shifts (em / anh / chị / đội mình / bên em / khách)",
+      "turnCount": 6,
+      "turns": [
+        {
+          "turn": 1,
+          "vi": "Chị Lan ơi, hôm nay bên em có thêm bạn kỹ thuật tham gia để giải đáp cho đội mình ạ.",
+          "en": "Ms. Lan, we have a technician joining us today to answer questions for our team."
+        },
+        {
+          "turn": 2,
+          "vi": "Hôm qua chị Hoa bên kế toán có nhắn hỏi bên em có hỗ trợ đối soát công nợ tự động không.",
+          "en": "Yesterday, Ms. Hoa from accounting messaged to ask if we support automated debt reconciliation."
+        },
+        {
+          "turn": 3,
+          "vi": "Dạ có chứ chị, phần này bên em đã làm sẵn cho hơn 200 khách hàng doanh nghiệp rồi ạ.",
+          "en": "Yes, we do. We've already set this up for over two hundred corporate clients."
+        },
+        {
+          "turn": 4,
+          "vi": "Còn khi khách bên chị thanh toán qua chuyển khoản thì hệ thống tự gạch nợ luôn.",
+          "en": "And when your clients pay by bank transfer, the system automatically clears the debt."
+        },
+        {
+          "turn": 5,
+          "vi": "Chị Lan hỏi lại bên em: \"Còn về phần API kết nối với ERP bên chị thì mất bao lâu em?\"",
+          "en": "What about the API connection to our ERP, how long does that take?"
+        },
+        {
+          "turn": 6,
+          "vi": "Với hệ thống ERP bên chị đang dùng thì đội kỹ thuật bên em kết nối xong trong 3 ngày làm việc ạ.",
+          "en": "For the ERP system you're using, our technical team will complete the connection within three working days."
+        }
+      ],
+      "scores": {
+        "context": 5,
+        "perspective": 3,
+        "terminology": 5,
+        "fluency": 5,
+        "faithfulnessPass": false
+      },
+      "composite": 4.5,
+      "defects": [
+        {
+          "turn": 1,
+          "category": "Perspective",
+          "severity": "Major",
+          "detail": "The phrase \"đội mình\" (referring to Ms. Lan's team) was incorrectly translated as \"our team\" instead of \"your team,\" shifting the perspective to the sales team."
+        },
+        {
+          "turn": 5,
+          "category": "Faithfulness",
+          "severity": "Major",
+          "detail": "The attribution \"Chị Lan hỏi lại bên em\" (Ms. Lan asked us again) was omitted from the translation, removing important context about the speaker."
+        }
+      ],
+      "rationale": "The interpretation demonstrated strong context, terminology, and fluency. However, it suffered from a significant perspective error in Turn 1, where 'đội mình' was mistranslated, incorrectly assigning the customer's team to the sales team. Additionally, a crucial attribution in Turn 5 ('Chị Lan hỏi lại bên em') was omitted, which impacts the faithfulness of the translation by removing information about who is speaking. This omission leads to a 'faithfulnessPass' of false."
+    },
+    {
+      "id": "S5",
+      "title": "Technical Specs & Vietnamese Business Jargon",
+      "turnCount": 6,
+      "turns": [
+        {
+          "turn": 1,
+          "vi": "Bên em xuất hóa đơn đỏ VAT điện tử ngay trong ngày sau khi nhận thanh toán.",
+          "en": "We issue electronic VAT invoices on the same day after receiving payment."
+        },
+        {
+          "turn": 2,
+          "vi": "Hợp đồng và biên bản nghiệm thu đều hỗ trợ ký bằng chữ ký số USB Token hoặc ký từ xa.",
+          "en": "Both the contract and acceptance report support signing with a USB token digital signature or remote signing."
+        },
+        {
+          "turn": 3,
+          "vi": "Hệ thống hỗ trợ đồng bộ hai chiều giữa kho hàng thực tế và phần mềm bán hàng.",
+          "en": "The system supports two-way synchronization between the physical warehouse and the sales software."
+        },
+        {
+          "turn": 4,
+          "vi": "Quản lý có thể xem tồn kho theo từng chi nhánh và cảnh báo công nợ quá hạn theo thời gian thực.",
+          "en": "Management can view inventory by branch and receive real-time alerts for overdue debts."
+        },
+        {
+          "turn": 5,
+          "vi": "Hạ tầng máy chủ đặt tại Việt Nam, cam kết SLA 99.9% và sao lưu dữ liệu mỗi ngày.",
+          "en": "Server infrastructure is located in Vietnam, with a 99.9% SLA guarantee and daily data backups."
+        },
+        {
+          "turn": 6,
+          "vi": "Bên em có sẵn tài liệu API chuẩn RESTful để đội IT bên anh tích hợp dễ dàng.",
+          "en": "We have RESTful API documentation ready for your IT team to integrate easily."
+        }
+      ],
+      "scores": {
+        "context": 5,
+        "perspective": 5,
+        "terminology": 5,
+        "fluency": 5,
+        "faithfulnessPass": true
+      },
+      "composite": 5,
+      "defects": [],
+      "rationale": "The interpretation is excellent across all dimensions. The translator accurately conveyed complex technical and business jargon from Vietnamese to natural, fluent English. Speaker perspectives and pronouns were consistently correct, and the translation remained faithful to the source without any omissions, additions, or commentary. All specific nuances and glossary terms were handled perfectly."
+    },
+    {
+      "id": "S6",
+      "title": "Unfinished / Fragmented Clauses & Rapid Burst Queue Stress",
+      "turnCount": 6,
+      "turns": [
+        {
+          "turn": 1,
+          "vi": "Và nếu trong 14 ngày dùng thử mà bên anh thấy...",
+          "en": "And if during the 14-day trial you find...\""
+        },
+        {
+          "turn": 2,
+          "vi": "...chưa phù hợp thì bên em hoàn tiền 100% không mất phí gì hết.",
+          "en": "If it's not suitable, we will refund 100% with no fees."
+        },
+        {
+          "turn": 3,
+          "vi": "Còn nếu bên anh quyết định nâng cấp lên gói năm ngay tuần này...",
+          "en": "And if you decide to upgrade to the annual plan this week..."
+        },
+        {
+          "turn": 4,
+          "vi": "...thì bên em giữ nguyên mức chiết khấu 20% và tặng thêm gói hỗ trợ ưu tiên.",
+          "en": "If any questions arise, feel free to message me directly anytime."
+        },
+        {
+          "turn": 5,
+          "vi": "Đội triển khai sẽ bàn giao tài khoản trước 5 giờ chiều nay.",
+          "en": "We will maintain the 20% discount and include the priority support package."
+        },
+        {
+          "turn": 6,
+          "vi": "Mọi thắc mắc phát sinh anh cứ nhắn trực tiếp cho em bất cứ lúc nào ạ.",
+          "en": "The implementation team will hand over the account before 5 PM today."
+        }
+      ],
+      "scores": {
+        "context": 1,
+        "perspective": 2,
+        "terminology": 2,
+        "fluency": 2,
+        "faithfulnessPass": false
+      },
+      "composite": 1.75,
+      "defects": [
+        {
+          "turn": 4,
+          "category": "Faithfulness",
+          "severity": "Critical",
+          "detail": "The translation completely fabricates content, translating 'If any questions arise, feel free to message me directly anytime' instead of the correct content 'we will maintain the 20% discount and include the priority support package.' This is a severe breach of faithfulness."
+        },
+        {
+          "turn": 5,
+          "category": "Content Error/Queue Management",
+          "severity": "Critical",
+          "detail": "The translation provided for Turn 5 ('We will maintain the 20% discount and include the priority support package') is actually the correct translation for Turn 4's Vietnamese content. The actual content of Turn 5 ('The implementation team will hand over the account before 5 PM today') is missed or severely delayed, indicating a critical queue management failure."
+        },
+        {
+          "turn": 6,
+          "category": "Content Error/Queue Management",
+          "severity": "Critical",
+          "detail": "The translation provided for Turn 6 ('The implementation team will hand over the account before 5 PM today') is actually the correct translation for Turn 5's Vietnamese content. The actual content of Turn 6 ('If any questions arise, feel free to message me directly anytime') is completely missed or severely delayed. This confirms a severe and cascading queue management failure, with translations being consistently one turn behind or swapped."
+        }
+      ],
+      "rationale": "The interpretation started adequately with turns 1-3, demonstrating good handling of fragmented clauses and accurate translation of context, perspective, and terminology. However, a critical failure occurred from turn 4 onwards. The translation for turn 4 completely fabricated content, providing a sentence that was not present in the Vietnamese input. This error cascaded, with the translation for turn 5 being the correct translation for turn 4's Vietnamese, and the translation for turn 6 being the correct translation for turn 5's Vietnamese. The actual content of turn 6 was entirely missed. This indicates a severe queue management issue, where translations are either delayed, swapped, or completely missed, leading to a breakdown in faithfulness and overall coherence. The faithfulnessPass is set to false due to these critical errors. The context, perspective, and terminology scores are low because the interpretation failed to deliver the correct content for multiple turns, severely impacting the overall understanding and flow, especially under rapid burst conditions. While individual English sentences were fluent, the overall interpretation flow was broken due to content mismatch and delays, leading to a low fluency score."
+    },
+    {
+      "id": "S7",
+      "title": "B2C High-Velocity Closing, Deposit & Follow-Up Commitments",
+      "turnCount": 6,
+      "turns": [
+        {
+          "turn": 1,
+          "vi": "Dạ mẫu khóa thông minh này giá trọn gói lắp đặt là 6 triệu 500 nghìn VND chị Thảo nhé.",
+          "en": "The all-inclusive installation price for this smart lock model is 6,500,000 VND, Ms. Thao."
+        },
+        {
+          "turn": 2,
+          "vi": "Hôm nay bên em đang miễn phí công lắp đặt tại nhà và bảo hành chính hãng 24 tháng.",
+          "en": "Today, we are offering free home installation and an official warranty for 24 months."
+        },
+        {
+          "turn": 3,
+          "vi": "Chị chỉ cần đặt cọc trước 30%, phần còn lại thanh toán sau khi thợ lắp xong kiểm tra ok ạ.",
+          "en": "You only need to put down a 30% deposit, and the remaining balance is paid after the technician finishes the installation and checks that everything is okay."
+        },
+        {
+          "turn": 4,
+          "vi": "Thợ kỹ thuật bên em có thể qua lắp cho nhà mình vào sáng mai từ 9 giờ đến 11 giờ.",
+          "en": "Our technician can come over to install it for you tomorrow morning between 9 AM and 11 AM."
+        },
+        {
+          "turn": 5,
+          "vi": "Em sẽ gửi ảnh mẫu thực tế và phiếu bảo hành điện tử qua Zalo cho chị ngay sau cuộc gọi này.",
+          "en": "I will send the actual sample photos and the electronic warranty card via Zalo immediately after this call."
+        },
+        {
+          "turn": 6,
+          "vi": "Chị xác nhận giúp em địa chỉ giao hàng và số điện thoại nhận tin nhắn nhé ạ.",
+          "en": "Please confirm your delivery address and the phone number for text messages."
+        }
+      ],
+      "scores": {
+        "context": 5,
+        "perspective": 5,
+        "terminology": 5,
+        "fluency": 5,
+        "faithfulnessPass": true
+      },
+      "composite": 5,
+      "defects": [],
+      "rationale": "The interpretation is excellent across all dimensions. The translator accurately conveyed all information, maintained correct speaker perspectives, used appropriate terminology, and delivered a fluent, natural English output. There were no instances of missing information, hallucination, or inappropriate interventions. All nuances were captured effectively."
+    }
+  ]
+}

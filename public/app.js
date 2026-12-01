@@ -1,4 +1,25 @@
 import { GoogleGenAI, Modality } from 'https://esm.sh/@google/genai';
+import {
+  DEFAULT_SALES_CONTEXT,
+  SALES_CONTEXT_STORAGE_KEY,
+  buildLiveConnectConfig,
+  buildSalesSystemInstruction,
+  cleanVietnameseFillers,
+  extractCustomVocabulary,
+  formatHistoryForClientContent,
+  getSalesContextSummaryBadge,
+  normalizeSalesContext,
+  stripLiveControlTokens,
+} from './sales-context.js';
+import {
+  createAudioPlayer,
+  syncWordHighlightElement,
+} from './audio-player.js';
+import {
+  acquireMediaWithTimeout,
+  createTokenPrefetcher,
+  createTurnManager,
+} from './turn-manager.js';
 
 const btnToggleMic = document.getElementById('btnToggleMic');
 const micBtnLabel = document.getElementById('micBtnLabel');
@@ -29,7 +50,24 @@ const chkFilterFillers = document.getElementById('chkFilterFillers');
 const modelSelect = document.getElementById('modelSelect');
 const quickTextForm = document.getElementById('quickTextForm');
 const quickTextInput = document.getElementById('quickTextInput');
+const quickTextSubmitBtn = quickTextForm?.querySelector('button[type="submit"]');
 const bgKeepAliveAudio = document.getElementById('bgKeepAliveAudio');
+
+const languageHeading = document.getElementById('languageHeading');
+const languageFromLabel = languageHeading?.querySelector('.language-from');
+const languageToLabel = languageHeading?.querySelector('.language-to');
+const salesContextDetails = document.getElementById('salesContextDetails');
+const salesContextSummaryTag = document.getElementById('salesContextSummaryTag');
+const btnDirViToEn = document.getElementById('btnDirViToEn');
+const btnDirTwoWay = document.getElementById('btnDirTwoWay');
+const salesDirectionHint = document.getElementById('salesDirectionHint');
+const salesRegisterSelect = document.getElementById('salesRegisterSelect');
+const salesCompanyInput = document.getElementById('salesCompanyInput');
+const salesProductInput = document.getElementById('salesProductInput');
+const salesCustomerNoteInput = document.getElementById('salesCustomerNoteInput');
+const salesGlossaryInput = document.getElementById('salesGlossaryInput');
+const btnApplySalesContext = document.getElementById('btnApplySalesContext');
+const btnResetSalesContext = document.getElementById('btnResetSalesContext');
 
 const profileBar = document.getElementById('profileBar');
 const profileCountBadge = document.getElementById('profileCountBadge');
@@ -97,33 +135,725 @@ let isRecording = false;
 let isStarting = false;
 let isReconnecting = false;
 let micContext = null;
-let playbackContext = null;
-let playbackStreamDest = null;
-let keepAliveOscillator = null;
 let micStream = null;
 let workletNode = null;
 let wakeLockSentinel = null;
 let webLockRelease = null;
 let watchdogInterval = null;
-let nextPlayTime = 0;
-let activeAudioSources = [];
 let playbackSpeed = parseFloat(speedSlider.value) || 1.2;
 
 let turnCounter = 0;
-let currentTurnStartMs = null;
-let currentTurnFirstByteMs = null;
-let currentVnItem = null;
-let currentVnRawText = '';
-let currentEnTurn = null;
+let quickTextDisplaySeq = 0;
 export const enTurns = [];
+export const conversationHistory = [];
 let playbackSyncTimer = null;
 
-let isModelGeneratingTurn = false;
-let generationGuardTimer = null;
-let isFlushingRollingQueue = false;
-let rollingInputQueue = [];
+let sessionResumptionHandle = null;
+let sessionResumptionModel = null;
+let sessionResumptionContextSig = '';
+let appliedLiveModel = '';
+let appliedLiveContextSig = '';
+let liveConnectAttemptSeq = 0;
+let activeLiveAttemptId = 0;
+const sessionAttemptIds = new WeakMap();
+let lastConnectFailureFatal = false;
+let pendingModelSwitchReconnect = false;
+let pendingContextReconnect = false;
+let pendingGoAwayReconnect = false;
+let goAwayReconnectTimer = null;
+const quickTextQueue = [];
+let isDrainingQuickTextQueue = false;
+let activeQuickTextVnItem = null;
+let activeQuickTextAbortController = null;
+let quickTextGeneration = 0;
+const MAX_PRE_OPEN_AUDIO_FRAMES = 120;
+let preOpenAudioQueue = [];
+let suppressClearedTurnOutput = false;
+let suppressClearedTurnSawInProgress = false;
+let suppressClearedTurnTimer = null;
+
+function resetClearedTurnSuppression() {
+  suppressClearedTurnOutput = false;
+  suppressClearedTurnSawInProgress = false;
+  if (suppressClearedTurnTimer) {
+    clearTimeout(suppressClearedTurnTimer);
+    suppressClearedTurnTimer = null;
+  }
+}
+
+function clearPreOpenAudioQueue() {
+  preOpenAudioQueue.length = 0;
+}
+
+function flushPreOpenAudioQueue(session) {
+  if (!session || preOpenAudioQueue.length === 0) {
+    preOpenAudioQueue.length = 0;
+    return;
+  }
+  const queued = preOpenAudioQueue.splice(0, preOpenAudioQueue.length);
+  for (const item of queued) {
+    try {
+      if (item.kind === 'audio') {
+        session.sendRealtimeInput({
+          audio: {
+            data: item.data,
+            mimeType: 'audio/pcm;rate=16000',
+          },
+        });
+      } else if (item.kind === 'audioStreamEnd') {
+        session.sendRealtimeInput({
+          audioStreamEnd: true,
+        });
+      }
+    } catch {}
+  }
+}
+
+let activeSalesContext = loadSalesContextFromStorage();
+
+function getSalesContextSignature(ctx = activeSalesContext) {
+  return JSON.stringify(normalizeSalesContext(ctx));
+}
+
+function loadSalesContextFromStorage() {
+  try {
+    const raw = localStorage.getItem(SALES_CONTEXT_STORAGE_KEY);
+    if (!raw) return { ...DEFAULT_SALES_CONTEXT };
+    return normalizeSalesContext(raw);
+  } catch {
+    return { ...DEFAULT_SALES_CONTEXT };
+  }
+}
+
+function saveSalesContextToStorage(ctx) {
+  try {
+    localStorage.setItem(
+      SALES_CONTEXT_STORAGE_KEY,
+      JSON.stringify(normalizeSalesContext(ctx))
+    );
+  } catch {}
+}
+
+function invalidateSessionResumption() {
+  sessionResumptionHandle = null;
+  sessionResumptionModel = null;
+  sessionResumptionContextSig = '';
+  pendingGoAwayReconnect = false;
+  if (goAwayReconnectTimer) {
+    clearTimeout(goAwayReconnectTimer);
+    goAwayReconnectTimer = null;
+  }
+}
+
+export function recordConversationTurn(vnText, enText) {
+  const vn = typeof vnText === 'string' ? vnText.trim() : '';
+  const en = typeof enText === 'string' ? enText.trim() : '';
+  if (!vn || !en) return;
+  const last = conversationHistory[conversationHistory.length - 1];
+  if (last && last.vn === vn && last.en === en) return;
+  conversationHistory.push({ vn, en, ts: Date.now() });
+  if (conversationHistory.length > 20) {
+    conversationHistory.splice(0, conversationHistory.length - 20);
+  }
+}
+
+let activeTokenFetchAbortController = null;
+
+function abortActiveTokenFetch() {
+  const controller = activeTokenFetchAbortController;
+  activeTokenFetchAbortController = null;
+  if (controller) {
+    try {
+      controller.abort();
+    } catch {}
+  }
+}
+
+async function fetchEphemeralTokenFromServer({
+  profileId = 'default',
+  model = modelSelect?.value || 'gemini-3.8-live',
+  salesContext = activeSalesContext,
+} = {}) {
+  const normalizedContext = normalizeSalesContext(salesContext);
+  abortActiveTokenFetch();
+  const controller =
+    typeof AbortController === 'function' ? new AbortController() : null;
+  activeTokenFetchAbortController = controller;
+  try {
+    const res = await fetch('/api/ephemeral-token', {
+      method: 'POST',
+      credentials: 'same-origin',
+      signal: controller?.signal,
+      headers: {
+        'Content-Type': 'application/json',
+        'X-GLT-Client': 'web',
+      },
+      body: JSON.stringify({
+        model,
+        profileId,
+        requireUnlock: true,
+        salesContext: normalizedContext,
+      }),
+    });
+
+    if (!res.ok) {
+      const errData = await res.json().catch(() => ({}));
+      if (errData.requiresUnlock) {
+        const target = profilesList.find((p) => p.id === profileId);
+        if (target) target.isUnlocked = false;
+        tokenPrefetcher.invalidate();
+      }
+      const errMsg = errData.error || `HTTP ${res.status}`;
+      const isNonTransientStatus =
+        res.status === 400 ||
+        res.status === 401 ||
+        res.status === 403 ||
+        res.status === 404;
+      const isConfigOrKeyFailure =
+        Boolean(errData.requiresUnlock) ||
+        Boolean(errData.profileError) ||
+        /api\s*key|chưa cấu hình|không hợp lệ|permission|unauthorized|forbidden/i.test(
+          errMsg
+        );
+      const tokenErr = new Error(errMsg);
+      tokenErr.status = res.status;
+      tokenErr.profileId = profileId;
+      tokenErr.requiresUnlock = Boolean(errData.requiresUnlock);
+      if (isNonTransientStatus || isConfigOrKeyFailure) {
+        tokenErr.fatal = true;
+      }
+      throw tokenErr;
+    }
+
+    return res.json();
+  } finally {
+    if (activeTokenFetchAbortController === controller) {
+      activeTokenFetchAbortController = null;
+    }
+  }
+}
+
+const rawTokenPrefetcher = createTokenPrefetcher({
+  fetchToken: fetchEphemeralTokenFromServer,
+});
+const tokenPrefetcher = {
+  ...rawTokenPrefetcher,
+  invalidate() {
+    abortActiveTokenFetch();
+    return rawTokenPrefetcher.invalidate();
+  },
+};
+
+function getPrefetchTokenCacheKey() {
+  const profileId = activeProfileId || 'default';
+  const model = modelSelect?.value || 'gemini-3.8-live';
+  const contextSig = getSalesContextSignature(
+    normalizeSalesContext(activeSalesContext)
+  );
+  return `${profileId}|${model}|${contextSig}`;
+}
+
+function maybePrefetchEphemeralToken() {
+  const activeProfile = getActiveProfile();
+  if (!activeProfile || doesProfileNeedPinUnlock(activeProfile)) {
+    return null;
+  }
+  const model = modelSelect?.value || 'gemini-3.8-live';
+  const normalizedContext = normalizeSalesContext(activeSalesContext);
+  const contextSig = getSalesContextSignature(normalizedContext);
+  const key = getPrefetchTokenCacheKey();
+  return tokenPrefetcher.prefetch({
+    profileId: activeProfile.id,
+    model,
+    salesContext: normalizedContext,
+    contextSig,
+    key,
+  });
+}
+
+window.addEventListener('storage', (e) => {
+  if (
+    e.key === UNLOCKED_PROFILES_STORAGE_KEY ||
+    e.key === SELECTED_PROFILE_STORAGE_KEY
+  ) {
+    tokenPrefetcher.invalidate();
+  }
+});
+
+window.addEventListener('pagehide', () => {
+  quickTextGeneration += 1;
+  quickTextQueue.length = 0;
+  activeQuickTextVnItem = null;
+  const inFlightController = activeQuickTextAbortController;
+  activeQuickTextAbortController = null;
+  try {
+    inFlightController?.abort();
+  } catch {}
+  tokenPrefetcher.invalidate();
+  closeActiveLiveClientSession();
+});
+
+const audioPlayer = createAudioPlayer({
+  getSpeed: () => playbackSpeed,
+  onTurnAudioStart: ({ turnId, audioStartTime, audioEndTime }) => {
+    turnManager.setTurnAudioWindow(turnId, { audioStartTime, audioEndTime });
+    const enTurnObj = enTurns.find((t) => t.id === turnId);
+    if (enTurnObj) {
+      if (typeof audioStartTime === 'number') {
+        enTurnObj.audioStartTime = audioStartTime;
+      }
+      if (typeof audioEndTime === 'number') {
+        enTurnObj.audioEndTime = audioEndTime;
+      }
+    }
+    syncRollingIndicators();
+    ensurePlaybackSyncLoop();
+  },
+  onTurnTimingUpdated: ({ turnId, audioStartTime, audioEndTime }) => {
+    turnManager.setTurnAudioWindow(turnId, { audioStartTime, audioEndTime });
+    const enTurnObj = enTurns.find((t) => t.id === turnId);
+    if (enTurnObj) {
+      if (typeof audioStartTime === 'number') {
+        enTurnObj.audioStartTime = audioStartTime;
+      }
+      if (typeof audioEndTime === 'number') {
+        enTurnObj.audioEndTime = audioEndTime;
+      }
+    }
+    syncRollingIndicators();
+  },
+  onTurnAudioEnd: ({ turnId, audioEndTime }) => {
+    const enTurnObj = enTurns.find((t) => t.id === turnId);
+    if (enTurnObj) {
+      enTurnObj.audioCompleted = true;
+      if (typeof audioEndTime === 'number' && audioEndTime > 0) {
+        enTurnObj.audioEndTime = audioEndTime;
+      }
+    }
+    syncRollingIndicators();
+  },
+  onPlaybackTick: () => {
+    syncRollingIndicators();
+  },
+  onSpeakerStateChange: (playing) => {
+    if (workletNode) {
+      try {
+        workletNode.port.postMessage({
+          type: 'setSpeakerPlaying',
+          playing: Boolean(playing && audioPlayer.isAudioOutputActive()),
+        });
+      } catch {}
+    }
+  },
+});
+
+function ensureEnTurnForTurn(turn, initialText = '') {
+  if (!turn) return null;
+  if (!turn.meta.enTurn) {
+    const anotherSpeaking = enTurns.some((t) => t.state === 'speaking');
+    const initialState = anotherSpeaking ? 'queued' : 'speaking';
+    const element = appendOrUpdateUtterance(
+      enTranscriptBox,
+      null,
+      initialText,
+      `${playbackSpeed.toFixed(2)}x`,
+      true,
+      initialState
+    );
+    element.dataset.turnId = String(turn.id);
+    const enTurnObj = {
+      id: turn.id,
+      element,
+      rawText: initialText,
+      audioStartTime: turn.audioStartTime,
+      audioEndTime: turn.audioEndTime || 0,
+      turnCompleted: turn.status === 'completed' || turn.status === 'interrupted',
+      completedAtMs: turn.completedAtMs || 0,
+      audioCompleted: false,
+      lastAudioAtMs: 0,
+      state: initialState,
+      vnItem: turn.meta.vnItem || null,
+      _lastAppliedState: initialState,
+      _lastAppliedText: initialText.replace(/\s{2,}/g, ' ').trim(),
+    };
+    turn.meta.enTurn = enTurnObj;
+    enTurns.push(enTurnObj);
+    syncRollingIndicators();
+    ensurePlaybackSyncLoop();
+  } else if (initialText) {
+    const enTurnObj = turn.meta.enTurn;
+    enTurnObj.rawText = initialText;
+    enTurnObj.element.dataset.rawText = initialText;
+    if (enTurnObj.state !== 'speaking') {
+      const contentSpan = enTurnObj.element.querySelector('.utterance-text');
+      if (contentSpan) {
+        const clean = initialText.replace(/\s{2,}/g, ' ').trim();
+        contentSpan.textContent = clean;
+        enTurnObj._lastAppliedText = clean;
+      }
+    }
+    enTranscriptBox.scrollTop = enTranscriptBox.scrollHeight;
+    syncRollingIndicators();
+  }
+  return turn.meta.enTurn;
+}
+
+const turnManager = createTurnManager(
+  {
+    onFillerFiltered: (_turn, rawText) => {
+      vnStatusTag.textContent = `Đã lọc từ đệm: "${rawText.trim()}"`;
+    },
+    onTurnVnUpdated: (turn) => {
+      showPendingVnBuffer('');
+      vnStatusTag.textContent = isSpeakerPlaying()
+        ? 'Đang nghe câu tiếp'
+        : 'Đang nhận tiếng Việt';
+      if (!turn.meta.vnItem) {
+        const vnItem = appendOrUpdateUtterance(
+          vnTranscriptBox,
+          null,
+          turn.vnText,
+          `#${turn.id}`,
+          true,
+          'translating'
+        );
+        vnItem.dataset.turnId = String(turn.id);
+        turn.meta.vnItem = vnItem;
+        if (turn.meta.enTurn && !turn.meta.enTurn.vnItem) {
+          turn.meta.enTurn.vnItem = vnItem;
+        }
+      } else {
+        appendOrUpdateUtterance(
+          vnTranscriptBox,
+          turn.meta.vnItem,
+          turn.vnText,
+          `#${turn.id}`,
+          true,
+          'translating'
+        );
+      }
+      syncRollingIndicators();
+    },
+    onFirstOutputByte: (_turn, ttfaMs) => {
+      enStatusTag.textContent = `Phản hồi: ${Math.round(ttfaMs)} ms`;
+    },
+    onTurnEnUpdated: (turn) => {
+      ensureEnTurnForTurn(turn, turn.enText);
+    },
+    onTurnThinking: () => {
+      enStatusTag.textContent = 'Đang suy luận sâu...';
+      syncRollingIndicators();
+    },
+    onTurnInterrupted: (turn) => {
+      if (!isRecording) {
+        audioPlayer.clear();
+      }
+      if (turn?.meta?.enTurn) {
+        turn.meta.enTurn.turnCompleted = true;
+        turn.meta.enTurn.completedAtMs = performance.now();
+      }
+      syncRollingIndicators();
+    },
+    onTurnCompleted: (turn, { silent, ttfaMs, totalMs }) => {
+      if (turn.meta.vnItem) {
+        setVnUtteranceState(turn.meta.vnItem, 'translated');
+      }
+      if (turn.meta.enTurn) {
+        turn.meta.enTurn.turnCompleted = true;
+        turn.meta.enTurn.completedAtMs = performance.now();
+      }
+      if (!silent) {
+        const preview = turn.enText?.trim() || turn.vnText?.trim() || '';
+        recordTurnLatency(ttfaMs, totalMs, preview);
+      }
+      if (turn.vnText?.trim() && turn.enText?.trim()) {
+        recordConversationTurn(turn.vnText, turn.enText);
+      }
+      syncRollingIndicators();
+      ensurePlaybackSyncLoop();
+    },
+  },
+  {
+    cleanVnFn: cleanClientFillers,
+  }
+);
+
+function syncSalesContextUi(ctx = activeSalesContext) {
+  const normalized = normalizeSalesContext(ctx);
+  if (salesContextSummaryTag) {
+    salesContextSummaryTag.textContent = getSalesContextSummaryBadge(normalized);
+  }
+  const isTwoWay = normalized.direction === 'two-way';
+  if (btnDirViToEn) {
+    btnDirViToEn.setAttribute('aria-pressed', String(!isTwoWay));
+  }
+  if (btnDirTwoWay) {
+    btnDirTwoWay.setAttribute('aria-pressed', String(isTwoWay));
+  }
+  if (salesDirectionHint) {
+    salesDirectionHint.hidden = !isTwoWay;
+  }
+  if (salesRegisterSelect && salesRegisterSelect.value !== normalized.register) {
+    salesRegisterSelect.value = normalized.register;
+  }
+  if (salesCompanyInput && salesCompanyInput.value !== normalized.companyName) {
+    salesCompanyInput.value = normalized.companyName;
+  }
+  if (salesProductInput && salesProductInput.value !== normalized.productSummary) {
+    salesProductInput.value = normalized.productSummary;
+  }
+  if (
+    salesCustomerNoteInput &&
+    salesCustomerNoteInput.value !== normalized.customerNote
+  ) {
+    salesCustomerNoteInput.value = normalized.customerNote;
+  }
+  if (
+    salesGlossaryInput &&
+    salesGlossaryInput.value !== normalized.glossaryTerms
+  ) {
+    salesGlossaryInput.value = normalized.glossaryTerms;
+  }
+  if (languageHeading && languageFromLabel && languageToLabel) {
+    if (isTwoWay) {
+      languageFromLabel.textContent = 'Việt';
+      languageToLabel.textContent = 'Anh ↔';
+      languageHeading.setAttribute(
+        'aria-label',
+        'Phiên dịch hai chiều Việt và Anh'
+      );
+    } else {
+      languageFromLabel.textContent = 'Việt';
+      languageToLabel.textContent = 'Anh';
+      languageHeading.setAttribute(
+        'aria-label',
+        'Phiên dịch tiếng Việt sang tiếng Anh'
+      );
+    }
+  }
+}
+
+function readSalesContextFromInputs() {
+  const twoWayActive =
+    btnDirTwoWay?.getAttribute('aria-pressed') === 'true';
+  return normalizeSalesContext({
+    companyName: salesCompanyInput?.value ?? activeSalesContext.companyName,
+    productSummary:
+      salesProductInput?.value ?? activeSalesContext.productSummary,
+    customerNote:
+      salesCustomerNoteInput?.value ?? activeSalesContext.customerNote,
+    register: salesRegisterSelect?.value ?? activeSalesContext.register,
+    direction: twoWayActive ? 'two-way' : 'vi-to-en',
+    glossaryTerms: salesGlossaryInput?.value ?? activeSalesContext.glossaryTerms,
+  });
+}
+
+function adoptOrCloseLiveSession(
+  session,
+  attemptId = session ? sessionAttemptIds.get(session) || 0 : 0
+) {
+  if (!session) return null;
+  if (
+    (!isRecording && !isStarting) ||
+    (attemptId && activeLiveAttemptId !== attemptId)
+  ) {
+    try {
+      session.close();
+    } catch {}
+    if (liveClientSession === session) {
+      liveClientSession = null;
+      appliedLiveModel = '';
+      appliedLiveContextSig = '';
+    }
+    if (!isRecording && !isStarting) {
+      appliedLiveModel = '';
+      appliedLiveContextSig = '';
+      setStatus('idle', 'Đã dừng');
+    }
+    return null;
+  }
+  if (liveClientSession && liveClientSession !== session) {
+    try {
+      liveClientSession.close();
+    } catch {}
+  }
+  liveClientSession = session;
+  return session;
+}
+
+function hasPendingContextMismatch() {
+  return Boolean(
+    liveClientSession &&
+      getSalesContextSignature(activeSalesContext) !== appliedLiveContextSig
+  );
+}
+
+function drainPendingReconnects() {
+  if (
+    isReconnecting ||
+    isStarting ||
+    !isRecording ||
+    lastConnectFailureFatal
+  ) {
+    return;
+  }
+  if (pendingModelSwitchReconnect) {
+    pendingModelSwitchReconnect = false;
+    pendingContextReconnect = false;
+    void reconnectForModelChange();
+    return;
+  }
+  if (pendingContextReconnect || hasPendingContextMismatch()) {
+    pendingContextReconnect = false;
+    void reconnectActiveSession({
+      pendingStatusText: 'Đang cập nhật ngữ cảnh phiên...',
+      errorFallbackText: 'Không thể áp dụng ngữ cảnh lên phiên đang chạy',
+    });
+    return;
+  }
+  if (pendingGoAwayReconnect && !turnManager.isModelGenerating()) {
+    performProactiveGoAwayReconnect();
+  }
+}
+
+async function reconnectActiveSession({
+  pendingStatusText = 'Đang cập nhật ngữ cảnh phiên...',
+  activeStatusText = 'Đang nghe',
+  errorFallbackText = 'Không thể cập nhật phiên đang chạy',
+} = {}) {
+  if (isReconnecting || isStarting) {
+    pendingContextReconnect = true;
+    return false;
+  }
+  if (!liveClientSession && !isRecording) return false;
+  pendingContextReconnect = false;
+  isReconnecting = true;
+  try {
+    setStatus('idle', pendingStatusText);
+    const session = await connectDirectGeminiLive();
+    if (!adoptOrCloseLiveSession(session)) {
+      return false;
+    }
+    if (isRecording) {
+      setStatus('active', activeStatusText);
+    }
+    return true;
+  } catch (err) {
+    const handledFatal = await handleFatalLiveConnectError(
+      err,
+      errorFallbackText
+    );
+    if (!handledFatal && (isRecording || isStarting)) {
+      setStatus('error', err?.message || errorFallbackText);
+    }
+    return false;
+  } finally {
+    isReconnecting = false;
+    drainPendingReconnects();
+  }
+}
+
+async function handleFatalLiveConnectError(err, fallbackMsg) {
+  const msg = err?.message || fallbackMsg || 'Kết nối phiên bị từ chối';
+  if (err?.fatal || lastConnectFailureFatal) {
+    const wasActive = isRecording || isStarting;
+    lastConnectFailureFatal = true;
+    await stopLiveSession();
+    if (wasActive) {
+      setStatus('error', msg);
+      showFeedback(msg);
+      if (err?.requiresUnlock) {
+        openUnlockConfirm(err.profileId || activeProfileId || 'default', {
+          onUnlocked: () => {
+            startLiveSession();
+          },
+        });
+      }
+    }
+    return true;
+  }
+  return false;
+}
+
+let salesContextSaveTimer = null;
+
+function flushPendingSalesContextDraft({ prefetchIfIdle = false } = {}) {
+  if (salesContextSaveTimer) {
+    clearTimeout(salesContextSaveTimer);
+    salesContextSaveTimer = null;
+  }
+  const prevSig = getSalesContextSignature(activeSalesContext);
+  const nextContext = readSalesContextFromInputs();
+  const nextSig = getSalesContextSignature(nextContext);
+  if (prevSig === nextSig) {
+    return false;
+  }
+  activeSalesContext = nextContext;
+  saveSalesContextToStorage(activeSalesContext);
+  syncSalesContextUi(activeSalesContext);
+  if (
+    sessionResumptionContextSig &&
+    nextSig !== sessionResumptionContextSig
+  ) {
+    sessionResumptionHandle = null;
+    sessionResumptionModel = null;
+    sessionResumptionContextSig = '';
+  }
+  tokenPrefetcher.invalidate();
+  if (
+    prefetchIfIdle &&
+    !liveClientSession &&
+    !isReconnecting &&
+    !isRecording &&
+    !isStarting
+  ) {
+    maybePrefetchEphemeralToken();
+  }
+  return true;
+}
+
+async function applySalesContextChanges({
+  reconnectIfActive = true,
+  forceReconnect = false,
+} = {}) {
+  if (salesContextSaveTimer) {
+    clearTimeout(salesContextSaveTimer);
+    salesContextSaveTimer = null;
+  }
+  const prevSig = getSalesContextSignature(activeSalesContext);
+  activeSalesContext = readSalesContextFromInputs();
+  const nextSig = getSalesContextSignature(activeSalesContext);
+  saveSalesContextToStorage(activeSalesContext);
+  syncSalesContextUi(activeSalesContext);
+
+  const hasActiveOrConnectingSession = Boolean(
+    liveClientSession || isReconnecting || isStarting || isRecording
+  );
+  const contextDiffersFromPrev = prevSig !== nextSig;
+  const contextDiffersFromApplied =
+    hasActiveOrConnectingSession && nextSig !== appliedLiveContextSig;
+
+  if (contextDiffersFromPrev || contextDiffersFromApplied || forceReconnect) {
+    invalidateSessionResumption();
+    tokenPrefetcher.invalidate();
+    if (reconnectIfActive) {
+      if (isReconnecting || isStarting) {
+        pendingContextReconnect = true;
+      } else if (liveClientSession || isRecording) {
+        await reconnectActiveSession({
+          pendingStatusText: 'Đang cập nhật ngữ cảnh phiên...',
+          errorFallbackText: 'Không thể áp dụng ngữ cảnh lên phiên đang chạy',
+        });
+      } else {
+        maybePrefetchEphemeralToken();
+      }
+    } else if (!hasActiveOrConnectingSession) {
+      maybePrefetchEphemeralToken();
+    }
+  }
+}
+
 let pendingLiveVnText = '';
-let isCapturingRollingSpeech = false;
 
 const latencyHistory = [];
 const btnCopyTranslation = document.getElementById('btnCopyTranslation');
@@ -234,33 +964,15 @@ voiceGenderFemaleBtn?.addEventListener('click', () => {
   setFormVoiceGender('female');
 });
 
-function clearGenerationGuard() {
-  if (generationGuardTimer) {
-    clearTimeout(generationGuardTimer);
-    generationGuardTimer = null;
-  }
-}
-
-function armGenerationGuard(timeoutMs = 2600) {
-  clearGenerationGuard();
-  generationGuardTimer = setTimeout(() => {
-    generationGuardTimer = null;
-    if (isModelGeneratingTurn) {
-      isModelGeneratingTurn = false;
-      syncRollingIndicators();
-      flushRollingInputQueue();
-    }
-  }, timeoutMs);
-}
-
 function closeActiveLiveClientSession() {
-  clearGenerationGuard();
+  resetClearedTurnSuppression();
+  activeLiveAttemptId = 0;
+  appliedLiveModel = '';
+  appliedLiveContextSig = '';
+  turnManager.resetActiveTurns();
   if (!liveClientSession) return;
   const prev = liveClientSession;
   liveClientSession = null;
-  isModelGeneratingTurn = false;
-  isFlushingRollingQueue = false;
-  rollingInputQueue = [];
   try {
     prev.close();
   } catch {}
@@ -492,6 +1204,12 @@ function openUnlockConfirm(profileId, options = {}) {
   }
   const target =
     profilesList.find((p) => p.id === profileId) || DEFAULT_PROFILE_ENTRY;
+  const isAlreadyOpenForSameProfile =
+    !profileUnlockConfirm.hidden && pendingUnlockProfileId === target.id;
+  const preservedPin =
+    isAlreadyOpenForSameProfile && profileUnlockPinInput
+      ? profileUnlockPinInput.value
+      : '';
 
   closeAddDrawer(false);
   closeDeleteConfirm(false);
@@ -503,7 +1221,7 @@ function openUnlockConfirm(profileId, options = {}) {
     profileUnlockName.textContent = target.name;
   }
   if (profileUnlockPinInput) {
-    profileUnlockPinInput.value = '';
+    profileUnlockPinInput.value = preservedPin;
   }
   setFormError(profileUnlockError, '');
   profileUnlockConfirm.hidden = false;
@@ -572,17 +1290,58 @@ function openDeleteConfirm(profileId) {
   }
 }
 
+function failQueuedQuickTextForProfile(profileId) {
+  if (!profileId || quickTextQueue.length === 0) return false;
+  let removedAny = false;
+  for (let i = quickTextQueue.length - 1; i >= 0; i--) {
+    const qItem = quickTextQueue[i];
+    if (qItem && qItem.profileId === profileId) {
+      quickTextQueue.splice(i, 1);
+      if (qItem.vnItem) {
+        setVnUtteranceState(qItem.vnItem, 'error');
+      }
+      removedAny = true;
+    }
+  }
+  if (removedAny) {
+    syncRollingIndicators();
+  }
+  return removedAny;
+}
+
 function applySelectedProfile(target) {
   closeAddDrawer(false);
   closeDeleteConfirm(false);
   closeUnlockConfirm(false);
 
-  const changed = activeProfileId !== target.id;
+  const prevProfileId = activeProfileId;
+  const changed = prevProfileId !== target.id;
   activeProfileId = target.id;
   saveSelectedProfileId(activeProfileId);
 
+  if (changed && quickTextQueue.length > 0) {
+    let removedAny = false;
+    for (let i = quickTextQueue.length - 1; i >= 0; i--) {
+      const qItem = quickTextQueue[i];
+      if (qItem && qItem.profileId !== target.id) {
+        quickTextQueue.splice(i, 1);
+        if (qItem.vnItem) {
+          setVnUtteranceState(qItem.vnItem, 'error');
+        }
+        removedAny = true;
+      }
+    }
+    if (removedAny) {
+      syncRollingIndicators();
+    }
+  }
+
   if (changed || liveClientSession) {
+    invalidateSessionResumption();
     closeActiveLiveClientSession();
+  }
+  if (changed) {
+    tokenPrefetcher.invalidate();
   }
 
   renderProfileBar();
@@ -594,6 +1353,15 @@ function applySelectedProfile(target) {
       ? 'Sẵn sàng'
       : `Sẵn sàng · Hồ sơ: ${target.name} (${voiceTag})`
   );
+  maybePrefetchEphemeralToken();
+
+  if (
+    quickTextQueue.some(
+      (q) => q.profileId === target.id && q.generation === quickTextGeneration
+    )
+  ) {
+    void drainQuickTextQueue();
+  }
 }
 
 function handleSelectProfile(profileId) {
@@ -644,6 +1412,9 @@ async function loadProfiles(preferredId = null) {
   );
   activeProfileId = selectableMatch ? selectableMatch.id : 'default';
   saveSelectedProfileId(activeProfileId);
+  if (doesProfileNeedPinUnlock(getActiveProfile())) {
+    tokenPrefetcher.invalidate();
+  }
   renderProfileBar();
 }
 
@@ -664,11 +1435,16 @@ btnCancelDeleteProfile?.addEventListener('click', () => {
 });
 
 btnCancelUnlockProfile?.addEventListener('click', () => {
+  const cancelledProfileId = pendingUnlockProfileId;
   closeUnlockConfirm(true);
+  if (cancelledProfileId) {
+    failQueuedQuickTextForProfile(cancelledProfileId);
+  }
 });
 
 profileUnlockConfirm?.addEventListener('submit', async (e) => {
   e.preventDefault();
+  void audioPlayer.unlockFromGesture();
   if (isUnlockingProfile || !pendingUnlockProfileId) return;
   if (isRecording || isStarting) {
     setFormError(
@@ -742,6 +1518,7 @@ profileUnlockConfirm?.addEventListener('submit', async (e) => {
       };
     const nextCallback = pendingUnlockCallback;
 
+    tokenPrefetcher.invalidate();
     applySelectedProfile(unlockedTarget);
     const activeBtn = profileBar?.querySelector(
       `.profile-select[data-profile-id="${CSS.escape(targetId)}"]`
@@ -846,6 +1623,8 @@ profileFormDrawer?.addEventListener('submit', async (e) => {
     if (profileSearchInput && profileSearchInput.value) {
       profileSearchInput.value = '';
     }
+    invalidateSessionResumption();
+    tokenPrefetcher.invalidate();
     closeActiveLiveClientSession();
     closeAddDrawer(false);
     renderProfileBar();
@@ -862,6 +1641,7 @@ profileFormDrawer?.addEventListener('submit', async (e) => {
       `Sẵn sàng · Hồ sơ: ${createdName} (${createdVoiceLabel})`
     );
     showFeedback(`Đã lưu và chọn hồ sơ "${createdName}".`);
+    maybePrefetchEphemeralToken();
   } catch (err) {
     const msg = err?.message || 'Không thể lưu hồ sơ.';
     setFormError(profileFormError, msg);
@@ -931,11 +1711,14 @@ profileDeleteConfirm?.addEventListener('submit', async (e) => {
     }
 
     const wasSelected = activeProfileId === targetId;
+    tokenPrefetcher.invalidate();
     if (wasSelected) {
       activeProfileId = 'default';
       saveSelectedProfileId('default');
+      invalidateSessionResumption();
       closeActiveLiveClientSession();
       setStatus('idle', 'Sẵn sàng');
+      maybePrefetchEphemeralToken();
     }
 
     pendingDeleteProfileId = null;
@@ -992,24 +1775,8 @@ btnCopyTranslation.addEventListener('click', async () => {
   }
 });
 
-const STANDALONE_FILLER_REGEX =
-  /^[\s,.;:!?…\-–—]*(?:à+|ừ+|ờ+|ừm+|ờm+|ưm+|ạ+|ơ+|hơ+|ạ\s*ừm+|à\s*ừm+|à\s*ừ+|uh+|um+|hmm+)[\s,.;:!?…\-–—]*$/i;
-const TOKEN_FILLER_REGEX =
-  /(?:^|(?<=[\s,.;:!?…\-–—]))(?:ạ\s+ừm+|à\s+ừm+|à\s+ừ+|ừ\s+à+|ừm+|ờm+|ưm+|à+|ừ+|ờ+|uh+|um+|hmm+)(?=$|[\s,.;:!?…\-–—])/giu;
-
 export function cleanClientFillers(rawText, enabled = true) {
-  if (!rawText || typeof rawText !== 'string') return '';
-  if (!enabled) return rawText.trim();
-  let t = rawText.trim();
-  if (!t || STANDALONE_FILLER_REGEX.test(t)) return '';
-  t = t
-    .replace(TOKEN_FILLER_REGEX, ' ')
-    .replace(/\s+([,.;:!?])/g, '$1')
-    .replace(/^[,.;:!?…\-–—\s]+/g, '')
-    .replace(/\s{2,}/g, ' ')
-    .trim();
-  if (!t || STANDALONE_FILLER_REGEX.test(t)) return '';
-  return t.charAt(0).toUpperCase() + t.slice(1);
+  return cleanVietnameseFillers(rawText, enabled);
 }
 
 function setStatus(state, text) {
@@ -1028,52 +1795,8 @@ function arrayBufferToBase64(buffer) {
   return btoa(binary);
 }
 
-function base64ToInt16Array(base64) {
-  const binary = atob(base64);
-  const len = binary.length;
-  const bytes = new Uint8Array(len);
-  for (let i = 0; i < len; i++) {
-    bytes[i] = binary.charCodeAt(i);
-  }
-  return new Int16Array(bytes.buffer);
-}
-
-function ensurePlaybackContext() {
-  if (!playbackContext) {
-    playbackContext = new (window.AudioContext || window.webkitAudioContext)({
-      sampleRate: 24000,
-    });
-
-    try {
-      const osc = playbackContext.createOscillator();
-      const gain = playbackContext.createGain();
-      osc.type = 'sine';
-      osc.frequency.value = 24;
-      gain.gain.value = 0.00018;
-      osc.connect(gain);
-      gain.connect(playbackContext.destination);
-
-      if (typeof playbackContext.createMediaStreamDestination === 'function') {
-        playbackStreamDest = playbackContext.createMediaStreamDestination();
-        gain.connect(playbackStreamDest);
-      }
-      osc.start();
-      keepAliveOscillator = osc;
-    } catch {}
-  }
-
-  if (playbackContext.state === 'suspended') {
-    playbackContext.resume().catch(() => {});
-  }
-  return playbackContext;
-}
-
 function isSpeakerPlaying() {
-  if (!playbackContext) return false;
-  return (
-    activeAudioSources.length > 0 &&
-    nextPlayTime > playbackContext.currentTime + 0.03
-  );
+  return audioPlayer.isAudioOutputActive();
 }
 
 function setVnUtteranceState(item, state) {
@@ -1082,7 +1805,11 @@ function setVnUtteranceState(item, state) {
   const labelEl = item.querySelector('.utterance-state-label');
   if (labelEl) {
     labelEl.textContent =
-      state === 'translating' ? 'Đang dịch sang tiếng Anh' : 'Đã dịch';
+      state === 'translating'
+        ? 'Đang dịch sang tiếng Anh'
+        : state === 'error'
+          ? 'Lỗi dịch'
+          : 'Đã dịch';
   }
 }
 
@@ -1100,86 +1827,48 @@ export function showPendingVnBuffer(text) {
 }
 
 function renderSpeakingWords(textEl, rawText, progress = 0.35) {
-  if (!textEl) return;
-  const clean = (rawText || '').replace(/\s{2,}/g, ' ').trim();
-  if (!clean) {
-    textEl.textContent = '';
-    return;
-  }
-  const words = clean.split(' ');
-  const total = words.length;
-  if (total === 1) {
-    textEl.innerHTML = '';
-    const activeSpan = document.createElement('span');
-    activeSpan.className = 'word-active';
-    activeSpan.textContent = words[0];
-    textEl.appendChild(activeSpan);
-    return;
-  }
-
-  const clamped = Math.min(0.96, Math.max(0, progress));
-  const activeStart = Math.min(total - 1, Math.floor(clamped * total));
-  const activeCount = total >= 5 ? 2 : 1;
-  const activeEnd = Math.min(total, activeStart + activeCount);
-
-  const spokenPart = words.slice(0, activeStart).join(' ');
-  const activePart = words.slice(activeStart, activeEnd).join(' ');
-  const upcomingPart = words.slice(activeEnd).join(' ');
-
-  textEl.innerHTML = '';
-  if (spokenPart) {
-    const s = document.createElement('span');
-    s.className = 'word-spoken';
-    s.textContent = spokenPart;
-    textEl.appendChild(s);
-    textEl.appendChild(document.createTextNode(' '));
-  }
-  if (activePart) {
-    const a = document.createElement('span');
-    a.className = 'word-active';
-    a.textContent = activePart;
-    textEl.appendChild(a);
-    if (upcomingPart) {
-      textEl.appendChild(document.createTextNode(' '));
-    }
-  }
-  if (upcomingPart) {
-    const u = document.createElement('span');
-    u.className = 'word-upcoming';
-    u.textContent = upcomingPart;
-    textEl.appendChild(u);
-  }
+  syncWordHighlightElement(textEl, rawText, progress);
 }
 
 function applyEnTurnState(turn, state, progress = 0.35) {
   if (!turn || !turn.element) return;
-  turn.state = state;
-  turn.element.dataset.enState = state;
-  const labelEl = turn.element.querySelector('.utterance-state-label');
-  const textEl = turn.element.querySelector('.utterance-text');
+  const clean = (turn.rawText || '').replace(/\s{2,}/g, ' ').trim();
+  const stateChanged = turn._lastAppliedState !== state;
+  const textChanged = turn._lastAppliedText !== clean;
 
-  if (labelEl) {
-    if (state === 'speaking') {
-      labelEl.textContent = 'Đang đọc bản dịch';
-    } else if (state === 'queued') {
-      labelEl.textContent = 'Chờ phát tiếp theo';
-    } else {
-      labelEl.textContent = 'Đã phát xong';
+  turn.state = state;
+  if (stateChanged) {
+    turn.element.dataset.enState = state;
+    const labelEl = turn.element.querySelector('.utterance-state-label');
+    if (labelEl) {
+      if (state === 'speaking') {
+        labelEl.textContent = 'Đang đọc bản dịch';
+      } else if (state === 'queued') {
+        labelEl.textContent = 'Chờ phát tiếp theo';
+      } else {
+        labelEl.textContent = 'Đã phát xong';
+      }
     }
   }
 
+  const textEl = turn.element.querySelector('.utterance-text');
   if (textEl) {
-    const clean = (turn.rawText || '').replace(/\s{2,}/g, ' ').trim();
     if (state === 'speaking') {
       renderSpeakingWords(textEl, clean, progress);
-    } else {
+    } else if (stateChanged || textChanged) {
+      textEl._hlClean = undefined;
+      textEl._hlWords = undefined;
+      textEl._hlSpans = undefined;
+      textEl._hlRangeKey = undefined;
       textEl.textContent = clean;
     }
   }
+
+  turn._lastAppliedState = state;
+  turn._lastAppliedText = clean;
 }
 
 function syncRollingIndicators() {
-  const nowAudio = playbackContext ? playbackContext.currentTime : 0;
   let speakingTurn = null;
   let queuedCount = 0;
 
@@ -1191,11 +1880,12 @@ function syncRollingIndicators() {
       continue;
     }
 
-    const hasAudioWindow =
-      turn.audioStartTime !== null && turn.audioEndTime > turn.audioStartTime;
+    const timing = turn.id != null ? audioPlayer.getTurnTiming(turn.id) : null;
+    const progressInfo =
+      turn.id != null ? audioPlayer.getTurnProgress(turn.id) : null;
 
-    if (hasAudioWindow) {
-      if (nowAudio + 0.02 < turn.audioStartTime) {
+    if (timing && progressInfo) {
+      if (progressInfo.state === 'queued') {
         if (speakingTurn) {
           applyEnTurnState(turn, 'queued');
           queuedCount += 1;
@@ -1203,19 +1893,27 @@ function syncRollingIndicators() {
           speakingTurn = turn;
           applyEnTurnState(turn, 'speaking', 0.1);
         }
-      } else if (nowAudio <= turn.audioEndTime + 0.04) {
+      } else if (progressInfo.state === 'speaking') {
         if (!speakingTurn) {
           speakingTurn = turn;
-          const duration = Math.max(0.1, turn.audioEndTime - turn.audioStartTime);
           const progress =
             typeof turn.manualProgress === 'number'
               ? turn.manualProgress
-              : (nowAudio - turn.audioStartTime) / duration;
+              : progressInfo.progress;
           applyEnTurnState(turn, 'speaking', progress);
         } else {
           applyEnTurnState(turn, 'queued');
           queuedCount += 1;
         }
+      } else if (
+        !turn.audioCompleted &&
+        !turn.turnCompleted &&
+        timing.activeCount === 0 &&
+        performance.now() - (turn.lastAudioAtMs || 0) < 350 &&
+        !speakingTurn
+      ) {
+        speakingTurn = turn;
+        applyEnTurnState(turn, 'speaking', 0.95);
       } else {
         applyEnTurnState(turn, 'played');
         if (turn.vnItem) {
@@ -1223,7 +1921,12 @@ function syncRollingIndicators() {
         }
       }
     } else {
-      if (!turn.turnCompleted) {
+      if (turn.audioCompleted) {
+        applyEnTurnState(turn, 'played');
+        if (turn.vnItem) {
+          setVnUtteranceState(turn.vnItem, 'translated');
+        }
+      } else if (!turn.turnCompleted) {
         if (!speakingTurn) {
           speakingTurn = turn;
           applyEnTurnState(turn, 'speaking', 0.35);
@@ -1246,7 +1949,11 @@ function syncRollingIndicators() {
     }
   }
 
-  const hasPendingVn = Boolean(pendingLiveVnText) || isCapturingRollingSpeech;
+  const activeInputTurn = turnManager.getActiveInputTurn();
+  const isModelBusy = turnManager.isModelGenerating();
+  const hasPendingVn =
+    Boolean(pendingLiveVnText) ||
+    Boolean(activeInputTurn && activeInputTurn.status === 'capturing');
   const showBanner = Boolean(speakingTurn) || queuedCount > 0;
   const showRollingBar =
     showBanner && (isRecording || hasPendingVn || queuedCount > 0);
@@ -1261,28 +1968,37 @@ function syncRollingIndicators() {
   if (rollingStatus) {
     rollingStatus.hidden = !showRollingBar;
     if (rollingListenText) {
-      rollingListenText.textContent = hasPendingVn
-        ? 'Đang nghe cuốn chiếu câu tiếp...'
-        : 'Đang nghe cuốn chiếu câu tiếp...';
+      rollingListenText.textContent = 'Đang nghe cuốn chiếu câu tiếp...';
     }
     if (rollingPlayText) {
       rollingPlayText.textContent = 'Đang đọc bản dịch...';
     }
   }
 
+  const activeVnTurnItems = new Set();
+  for (const t of turnManager.getTurns()) {
+    if (t.status !== 'completed' && t.status !== 'interrupted' && t.meta?.vnItem) {
+      activeVnTurnItems.add(t.meta.vnItem);
+    }
+  }
+  if (activeQuickTextVnItem) {
+    activeVnTurnItems.add(activeQuickTextVnItem);
+  }
+  for (const qItem of quickTextQueue) {
+    if (qItem?.vnItem) {
+      activeVnTurnItems.add(qItem.vnItem);
+    }
+  }
   const allVnItems = [
     ...vnTranscriptBox.querySelectorAll('.utterance-item'),
   ];
-  if (allVnItems.length > 0) {
-    if (isModelGeneratingTurn || (showBanner && hasPendingVn)) {
-      allVnItems.forEach((item, idx) => {
-        setVnUtteranceState(
-          item,
-          idx === allVnItems.length - 1 ? 'translating' : 'translated'
-        );
-      });
-    } else if (!speakingTurn && queuedCount === 0 && !isModelGeneratingTurn) {
-      allVnItems.forEach((item) => setVnUtteranceState(item, 'translated'));
+  for (const item of allVnItems) {
+    if (activeVnTurnItems.has(item)) {
+      setVnUtteranceState(item, 'translating');
+    } else if (item.dataset?.vnState === 'error') {
+      continue;
+    } else if (!isModelBusy && !showBanner) {
+      setVnUtteranceState(item, 'translated');
     }
   }
 
@@ -1302,6 +2018,13 @@ function syncRollingIndicators() {
   }
 }
 
+function stopPlaybackSyncLoop() {
+  if (playbackSyncTimer) {
+    clearInterval(playbackSyncTimer);
+    playbackSyncTimer = null;
+  }
+}
+
 function ensurePlaybackSyncLoop() {
   if (playbackSyncTimer) return;
   playbackSyncTimer = setInterval(() => {
@@ -1310,73 +2033,9 @@ function ensurePlaybackSyncLoop() {
       (t) => t.state === 'speaking' || t.state === 'queued'
     );
     if (!anyActive && !pendingLiveVnText && !isRecording) {
-      clearInterval(playbackSyncTimer);
-      playbackSyncTimer = null;
+      stopPlaybackSyncLoop();
     }
   }, 90);
-}
-
-function schedulePcm24kPlayback(base64Data, targetTurn = currentEnTurn) {
-  const ctx = ensurePlaybackContext();
-
-  const pcm16 = base64ToInt16Array(base64Data);
-  if (pcm16.length === 0) return;
-
-  const float32 = new Float32Array(pcm16.length);
-  for (let i = 0; i < pcm16.length; i++) {
-    float32[i] = pcm16[i] / 32768;
-  }
-
-  const audioBuffer = ctx.createBuffer(1, float32.length, 24000);
-  audioBuffer.getChannelData(0).set(float32);
-
-  const source = ctx.createBufferSource();
-  source.buffer = audioBuffer;
-  source.playbackRate.value = playbackSpeed;
-  source.connect(ctx.destination);
-
-  if (playbackStreamDest && document.visibilityState === 'hidden') {
-    try {
-      source.connect(playbackStreamDest);
-    } catch {}
-  }
-
-  const now = ctx.currentTime;
-  const startAt = Math.max(now, nextPlayTime);
-  source.start(startAt);
-
-  const effectiveDuration = audioBuffer.duration / playbackSpeed;
-  const endAt = startAt + effectiveDuration;
-  nextPlayTime = endAt;
-
-  if (targetTurn) {
-    if (targetTurn.audioStartTime === null) {
-      targetTurn.audioStartTime = startAt;
-    }
-    targetTurn.audioEndTime = Math.max(targetTurn.audioEndTime || 0, endAt);
-  }
-
-  activeAudioSources.push(source);
-  source.onended = () => {
-    activeAudioSources = activeAudioSources.filter((s) => s !== source);
-    syncRollingIndicators();
-  };
-
-  syncRollingIndicators();
-  ensurePlaybackSyncLoop();
-}
-
-function clearAudioQueue() {
-  for (const src of activeAudioSources) {
-    try {
-      src.stop();
-    } catch {}
-  }
-  activeAudioSources = [];
-  if (playbackContext) {
-    nextPlayTime = playbackContext.currentTime;
-  }
-  syncRollingIndicators();
 }
 
 export function appendOrUpdateUtterance(
@@ -1406,7 +2065,11 @@ export function appendOrUpdateUtterance(
       const vnState = stateAttr || 'translating';
       item.dataset.vnState = vnState;
       stateLabel.textContent =
-        vnState === 'translating' ? 'Đang dịch sang tiếng Anh' : 'Đã dịch';
+        vnState === 'translating'
+          ? 'Đang dịch sang tiếng Anh'
+          : vnState === 'error'
+            ? 'Lỗi dịch'
+            : 'Đã dịch';
     } else {
       const enState = stateAttr || 'speaking';
       item.dataset.enState = enState;
@@ -1450,45 +2113,6 @@ export function appendOrUpdateUtterance(
     box.scrollTop = box.scrollHeight;
     return currentItem;
   }
-}
-
-function ensureCurrentEnTurn(initialText = '') {
-  if (!currentEnTurn) {
-    const anotherSpeaking = enTurns.some((t) => t.state === 'speaking');
-    const initialState = anotherSpeaking ? 'queued' : 'speaking';
-    const element = appendOrUpdateUtterance(
-      enTranscriptBox,
-      null,
-      initialText,
-      `${playbackSpeed.toFixed(2)}x`,
-      true,
-      initialState
-    );
-    currentEnTurn = {
-      element,
-      rawText: initialText,
-      audioStartTime: null,
-      audioEndTime: 0,
-      turnCompleted: false,
-      completedAtMs: 0,
-      state: initialState,
-      vnItem: currentVnItem,
-    };
-    enTurns.push(currentEnTurn);
-    syncRollingIndicators();
-    ensurePlaybackSyncLoop();
-  } else if (initialText) {
-    appendOrUpdateUtterance(
-      enTranscriptBox,
-      currentEnTurn.element,
-      initialText,
-      `${playbackSpeed.toFixed(2)}x`,
-      false
-    );
-    currentEnTurn.rawText = currentEnTurn.element.dataset.rawText || '';
-    syncRollingIndicators();
-  }
-  return currentEnTurn;
 }
 
 function recordTurnLatency(ttfaMs, totalMs, previewText) {
@@ -1557,7 +2181,7 @@ function buildNonZeroKeepAliveWavUrl() {
 async function enableBackgroundKeepAlive() {
   if (!chkBackgroundMode.checked) return;
 
-  ensurePlaybackContext();
+  audioPlayer.ensureContext();
 
   if (
     navigator.locks &&
@@ -1575,9 +2199,16 @@ async function enableBackgroundKeepAlive() {
 
   if ('wakeLock' in navigator && document.visibilityState === 'visible') {
     try {
-      wakeLockSentinel = await navigator.wakeLock.request('screen');
+      const sentinel = await navigator.wakeLock.request('screen');
+      if (!isRecording) {
+        await sentinel.release().catch(() => {});
+      } else {
+        wakeLockSentinel = sentinel;
+      }
     } catch {}
   }
+
+  if (!isRecording) return;
 
   if (bgKeepAliveAudio) {
     if (!bgKeepAliveAudio.src) {
@@ -1587,6 +2218,11 @@ async function enableBackgroundKeepAlive() {
     try {
       await bgKeepAliveAudio.play();
     } catch {}
+  }
+
+  if (!isRecording) {
+    if (bgKeepAliveAudio) bgKeepAliveAudio.pause();
+    return;
   }
 
   if ('mediaSession' in navigator) {
@@ -1611,8 +2247,8 @@ async function enableBackgroundKeepAlive() {
     if (micContext && micContext.state === 'suspended') {
       micContext.resume().catch(() => {});
     }
-    if (playbackContext && playbackContext.state === 'suspended') {
-      playbackContext.resume().catch(() => {});
+    if (audioPlayer.getState() === 'suspended') {
+      audioPlayer.getContext()?.resume().catch(() => {});
     }
     if (
       bgKeepAliveAudio &&
@@ -1621,13 +2257,24 @@ async function enableBackgroundKeepAlive() {
     ) {
       bgKeepAliveAudio.play().catch(() => {});
     }
-    if (!liveClientSession && !isReconnecting) {
+    if (
+      !liveClientSession &&
+      !isReconnecting &&
+      !isStarting &&
+      !lastConnectFailureFatal
+    ) {
       isReconnecting = true;
       try {
         setStatus('idle', 'Đang tự kết nối lại...');
-        liveClientSession = await connectDirectGeminiLive();
-      } catch {} finally {
+        const session = await connectDirectGeminiLive();
+        if (adoptOrCloseLiveSession(session) && isRecording) {
+          setStatus('active', 'Đang nghe');
+        }
+      } catch (err) {
+        await handleFatalLiveConnectError(err, 'Kết nối phiên bị từ chối');
+      } finally {
         isReconnecting = false;
+        drainPendingReconnects();
       }
     }
   }, 2000);
@@ -1642,154 +2289,170 @@ document.addEventListener('visibilitychange', async () => {
     } catch {}
   }
   if (micContext?.state === 'suspended') micContext.resume().catch(() => {});
-  if (playbackContext?.state === 'suspended') {
-    playbackContext.resume().catch(() => {});
+  if (audioPlayer.getState() === 'suspended') {
+    audioPlayer.getContext()?.resume().catch(() => {});
   }
   if (bgKeepAliveAudio?.paused) bgKeepAliveAudio.play().catch(() => {});
 });
 
-async function flushRollingInputQueue() {
+function stripSsmlTags(text = '') {
+  return stripLiveControlTokens(text);
+}
+
+async function performProactiveGoAwayReconnect() {
+  if (!pendingGoAwayReconnect || isReconnecting || isStarting || !isRecording) {
+    return;
+  }
+  if (turnManager.isModelGenerating()) {
+    return;
+  }
+  pendingGoAwayReconnect = false;
+  isReconnecting = true;
+  try {
+    setStatus('active', 'Đang làm mới kết nối phiên...');
+    const session = await connectDirectGeminiLive();
+    if (adoptOrCloseLiveSession(session) && isRecording) {
+      setStatus('active', 'Đang nghe');
+    }
+  } catch (err) {
+    const handledFatal = await handleFatalLiveConnectError(
+      err,
+      'Lỗi tự làm mới kết nối'
+    );
+    if (!handledFatal && (isRecording || isStarting)) {
+      setStatus('error', err?.message || 'Lỗi tự làm mới kết nối');
+    }
+  } finally {
+    isReconnecting = false;
+    drainPendingReconnects();
+  }
+}
+
+function scheduleProactiveGoAwayReconnect() {
+  pendingGoAwayReconnect = true;
+  if (goAwayReconnectTimer) {
+    clearTimeout(goAwayReconnectTimer);
+    goAwayReconnectTimer = null;
+  }
+  if (!turnManager.isModelGenerating() && !isReconnecting && isRecording) {
+    goAwayReconnectTimer = setTimeout(() => {
+      goAwayReconnectTimer = null;
+      performProactiveGoAwayReconnect();
+    }, 200);
+  }
+}
+
+export function handleServerResponse(response, sessionMeta = null) {
+  const boundSession =
+    typeof sessionMeta?.getSession === 'function'
+      ? sessionMeta.getSession()
+      : sessionMeta?.session ?? null;
+  const hasSessionBinding =
+    typeof sessionMeta?.getSession === 'function' ||
+    Boolean(sessionMeta && 'session' in sessionMeta);
+  const isStaleAttempt =
+    typeof sessionMeta?.attemptId === 'number' &&
+    sessionMeta.attemptId !== activeLiveAttemptId;
+  const isInactiveOrSuperseded =
+    (!isRecording && !isStarting) ||
+    isStaleAttempt ||
+    (hasSessionBinding &&
+      (!boundSession ||
+        (liveClientSession && liveClientSession !== boundSession)));
+
+  if (response?.sessionResumptionUpdate) {
+    const upd = response.sessionResumptionUpdate;
+    if (!isInactiveOrSuperseded && upd.resumable && upd.newHandle) {
+      const resolvedModel =
+        sessionMeta?.model || appliedLiveModel || modelSelect?.value || '';
+      const resolvedContextSig =
+        sessionMeta?.contextSig || appliedLiveContextSig || '';
+      if (resolvedModel && resolvedContextSig) {
+        sessionResumptionHandle = upd.newHandle;
+        sessionResumptionModel = resolvedModel;
+        sessionResumptionContextSig = resolvedContextSig;
+      }
+    }
+  }
   if (
-    !liveClientSession ||
-    isModelGeneratingTurn ||
-    isFlushingRollingQueue ||
-    rollingInputQueue.length === 0
+    response?.goAway &&
+    !isStaleAttempt &&
+    !(
+      hasSessionBinding &&
+      boundSession &&
+      liveClientSession &&
+      liveClientSession !== boundSession
+    )
   ) {
+    scheduleProactiveGoAwayReconnect();
+  }
+
+  if (isInactiveOrSuperseded) return;
+
+  const content = response?.serverContent;
+  if (!content) return;
+
+  if (suppressClearedTurnOutput) {
+    const normStatus = String(content.interactionStatus || '').toUpperCase();
+    if (content.turnComplete === true && normStatus === 'IN_PROGRESS') {
+      suppressClearedTurnSawInProgress = true;
+    }
+    const isFinalClearBoundary =
+      content.interrupted === true ||
+      (content.turnComplete === true && normStatus !== 'IN_PROGRESS') ||
+      (suppressClearedTurnSawInProgress && normStatus === 'IDLE');
+
+    if (content.inputTranscription?.text && turnManager.getActiveInputTurn()) {
+      const rawVn = stripSsmlTags(content.inputTranscription.text);
+      if (rawVn) {
+        turnManager.appendVnDelta(rawVn, {
+          cleanFn: cleanClientFillers,
+          filterFillers: chkFilterFillers.checked,
+        });
+      }
+    }
+
+    if (isFinalClearBoundary) {
+      resetClearedTurnSuppression();
+    }
     return;
   }
 
-  isFlushingRollingQueue = true;
-  try {
-    await new Promise((r) => setTimeout(r, 90));
-    if (!liveClientSession || isModelGeneratingTurn) return;
-
-    while (rollingInputQueue.length > 0 && !isModelGeneratingTurn && liveClientSession) {
-      const item = rollingInputQueue.shift();
-      if (!item) continue;
-
-      if (typeof item.text === 'string') {
-        showPendingVnBuffer('');
-        currentTurnStartMs = performance.now();
-        currentTurnFirstByteMs = null;
-        currentVnItem = appendOrUpdateUtterance(
-          vnTranscriptBox,
-          null,
-          item.text,
-          `#${turnCounter + 1}`,
-          true,
-          'translating'
-        );
-        isModelGeneratingTurn = true;
-        armGenerationGuard(5500);
-        liveClientSession.sendRealtimeInput({ text: item.text });
-        break;
-      }
-
-      if (item.audio) {
-        liveClientSession.sendRealtimeInput({ audio: item.audio });
-        await new Promise((r) => setTimeout(r, 16));
-      } else if (item.audioStreamEnd) {
-        isCapturingRollingSpeech = false;
-        showPendingVnBuffer('');
-        currentTurnStartMs = performance.now();
-        currentTurnFirstByteMs = null;
-        isModelGeneratingTurn = true;
-        armGenerationGuard(2600);
-        liveClientSession.sendRealtimeInput({ audioStreamEnd: true });
-        break;
-      }
-    }
-  } finally {
-    isFlushingRollingQueue = false;
-    syncRollingIndicators();
-  }
-}
-
-function stripSsmlTags(text = '') {
-  return String(text || '')
-    .replace(/<\/?speak\b[^>]*>/gi, '')
-    .replace(/<(?:no\s*speech|already\s*[a-z-]+|noise|silence|laugh|sigh|cough)>/gi, '')
-    .replace(/\[(?:en|vi|pause|silence|noise)\]/gi, '')
-    .replace(/\{(?:pause|silence|noise)\}|\((?:pause|silence|noise)\)/gi, '')
-    .replace(/[🧠✨]/gu, '')
-    .replace(/^(?:the\s+(?:english\s+)?translation\s+is\s*[:\-–—]?\s*)/i, '');
-}
-
-export function handleServerResponse(response) {
-  const content = response?.serverContent;
-  if (!content) return;
-  const now = performance.now();
-
   if (content.inputTranscription?.text) {
     const rawVn = stripSsmlTags(content.inputTranscription.text);
-    const needsSpace =
-      currentVnRawText.length > 0 &&
-      !/\s$/.test(currentVnRawText) &&
-      !/^\s/.test(rawVn) &&
-      !/^[,.;:!?…'")\]]/.test(rawVn);
-    currentVnRawText = `${currentVnRawText}${needsSpace ? ' ' : ''}${rawVn}`;
-    const cleanedVn = cleanClientFillers(
-      currentVnRawText,
-      chkFilterFillers.checked
-    );
-
-    if (currentVnRawText.trim().length > 0 && cleanedVn.length === 0) {
-      vnStatusTag.textContent = `Đã lọc từ đệm: "${currentVnRawText.trim()}"`;
-    } else if (cleanedVn) {
-      if (!currentTurnStartMs) currentTurnStartMs = now;
-      if (isSpeakerPlaying() && currentVnItem && currentEnTurn && isModelGeneratingTurn) {
-        showPendingVnBuffer(cleanedVn);
-      } else {
-        showPendingVnBuffer('');
-        vnStatusTag.textContent = isSpeakerPlaying()
-          ? 'Đang nghe câu tiếp'
-          : 'Đang nhận tiếng Việt';
-        const previousVnItems = vnTranscriptBox.querySelectorAll(
-          '.utterance-item[data-vn-state="translating"]'
-        );
-        previousVnItems.forEach((item) => {
-          if (item !== currentVnItem) {
-            setVnUtteranceState(item, 'translated');
-          }
-        });
-        currentVnItem = appendOrUpdateUtterance(
-          vnTranscriptBox,
-          currentVnItem,
-          cleanedVn,
-          `#${turnCounter + 1}`,
-          true,
-          'translating'
-        );
-        if (currentEnTurn && !currentEnTurn.vnItem) {
-          currentEnTurn.vnItem = currentVnItem;
-        }
-      }
+    if (rawVn) {
+      turnManager.appendVnDelta(rawVn, {
+        cleanFn: cleanClientFillers,
+        filterFillers: chkFilterFillers.checked,
+      });
     }
   }
 
   if (content.modelTurn?.parts) {
-    isModelGeneratingTurn = true;
-    armGenerationGuard(6500);
     for (const part of content.modelTurn.parts) {
       if (part.inlineData?.data) {
-        if (!currentTurnStartMs) currentTurnStartMs = now - 180;
-        if (!currentTurnFirstByteMs) {
-          currentTurnFirstByteMs = now;
-          enStatusTag.textContent = `Phản hồi: ${Math.round(
-            currentTurnFirstByteMs - currentTurnStartMs
-          )} ms`;
+        const turn = turnManager.onAudioChunk(null);
+        const enTurnObj = ensureEnTurnForTurn(turn, turn.enText || '');
+        if (enTurnObj) {
+          enTurnObj.audioCompleted = false;
+          enTurnObj.lastAudioAtMs = performance.now();
         }
-        const turn = ensureCurrentEnTurn('');
-        schedulePcm24kPlayback(part.inlineData.data, turn);
+        audioPlayer.enqueuePcm24k(turn.id, part.inlineData.data);
+        const timing = audioPlayer.getTurnTiming(turn.id);
+        if (timing) {
+          turnManager.setTurnAudioWindow(turn.id, timing);
+          if (enTurnObj) {
+            enTurnObj.audioStartTime = timing.audioStartTime;
+            enTurnObj.audioEndTime = timing.audioEndTime;
+          }
+        }
+        syncRollingIndicators();
+        ensurePlaybackSyncLoop();
       }
       if (part.text && !part.thought && !content.outputTranscription) {
         const cleanEn = stripSsmlTags(part.text);
         if (cleanEn) {
-          if (!currentTurnStartMs) currentTurnStartMs = now - 180;
-          if (!currentTurnFirstByteMs) {
-            currentTurnFirstByteMs = now;
-          }
-          ensureCurrentEnTurn(cleanEn);
+          turnManager.appendEnDelta(cleanEn);
         }
       }
     }
@@ -1798,173 +2461,396 @@ export function handleServerResponse(response) {
   if (content.outputTranscription?.text) {
     const cleanOut = stripSsmlTags(content.outputTranscription.text);
     if (cleanOut) {
-      isModelGeneratingTurn = true;
-      armGenerationGuard(6500);
-      if (!currentTurnStartMs) currentTurnStartMs = now - 180;
-      if (!currentTurnFirstByteMs) {
-        currentTurnFirstByteMs = now;
-        enStatusTag.textContent = `Phản hồi: ${Math.round(
-          currentTurnFirstByteMs - currentTurnStartMs
-        )} ms`;
-      }
-      ensureCurrentEnTurn(cleanOut);
+      turnManager.appendEnDelta(cleanOut);
     }
   }
 
   if (content.interrupted === true) {
-    if (!isRecording) {
-      clearAudioQueue();
-    }
+    turnManager.handleServerTurnStatus({ interrupted: true });
   }
 
-  if (content.turnComplete === true) {
-    clearGenerationGuard();
-    isModelGeneratingTurn = false;
-    if (currentVnItem) {
-      setVnUtteranceState(currentVnItem, 'translated');
+  if (content.turnComplete === true || content.interactionStatus) {
+    const statusResult = turnManager.handleServerTurnStatus({
+      turnComplete: content.turnComplete === true,
+      interactionStatus: content.interactionStatus || null,
+    });
+    if (
+      statusResult?.completed &&
+      pendingGoAwayReconnect &&
+      !isReconnecting &&
+      isRecording
+    ) {
+      performProactiveGoAwayReconnect();
     }
-    if (currentEnTurn) {
-      currentEnTurn.turnCompleted = true;
-      currentEnTurn.completedAtMs = now;
-    }
-    if (currentTurnStartMs) {
-      const ttfa = (currentTurnFirstByteMs || now) - currentTurnStartMs;
-      const total = now - currentTurnStartMs;
-      const preview =
-        currentEnTurn?.rawText?.trim() ||
-        currentVnItem?.querySelector('.utterance-text')?.textContent ||
-        '';
-      recordTurnLatency(ttfa, total, preview);
-    }
-    currentTurnStartMs = null;
-    currentTurnFirstByteMs = null;
-    currentVnItem = null;
-    currentVnRawText = '';
-    currentEnTurn = null;
-    syncRollingIndicators();
-    ensurePlaybackSyncLoop();
-    flushRollingInputQueue();
   }
 }
 
 async function connectDirectGeminiLive() {
   closeActiveLiveClientSession();
+  lastConnectFailureFatal = false;
+  const attemptId = ++liveConnectAttemptSeq;
+  activeLiveAttemptId = attemptId;
+  const isAttemptActive = () =>
+    activeLiveAttemptId === attemptId && (isRecording || isStarting);
 
-  const model = modelSelect.value;
-  const profileId = activeProfileId || 'default';
-  const res = await fetch('/api/ephemeral-token', {
-    method: 'POST',
-    credentials: 'same-origin',
-    headers: {
-      'Content-Type': 'application/json',
-      'X-GLT-Client': 'web',
-    },
-    body: JSON.stringify({ model, profileId, requireUnlock: true }),
-  });
+  try {
+    const model = modelSelect.value;
+    const profileId = activeProfileId || 'default';
+    const normalizedContext = normalizeSalesContext(activeSalesContext);
+    const contextSig = getSalesContextSignature(normalizedContext);
+    const cacheKey = getPrefetchTokenCacheKey();
+    const isTranslateModel = model.includes('translate');
+    const isExtendedThinkingModel = model.includes('extended-thinking');
 
-  if (!res.ok) {
-    const errData = await res.json().catch(() => ({}));
-    if (errData.requiresUnlock) {
-      const target = profilesList.find((p) => p.id === profileId);
-      if (target) target.isUnlocked = false;
-      openUnlockConfirm(profileId);
-    }
-    throw new Error(errData.error || `HTTP ${res.status}`);
-  }
-
-  const { token, systemInstruction, voiceName, voiceGender } = await res.json();
-  if (!token) {
-    throw new Error('Không nhận được Ephemeral Token từ Server');
-  }
-
-  const activeProfile = getActiveProfile();
-  const resolvedVoiceName =
-    voiceName ||
-    ((voiceGender || activeProfile.voiceGender) === 'female' ? 'Kore' : 'Puck');
-
-  const ai = new GoogleGenAI({
-    apiKey: token,
-    vertexai: false,
-    httpOptions: { apiVersion: 'v1alpha' },
-  });
-
-  const speechConfig = {
-    voiceConfig: {
-      prebuiltVoiceConfig: {
-        voiceName: resolvedVoiceName,
-      },
-    },
-  };
-
-  const realtimeInputConfig = {
-    activityHandling: 'NO_INTERRUPTION',
-  };
-
-  const isTranslateModel = model.includes('translate');
-  const liveConfig = isTranslateModel
-    ? {
-        responseModalities: [Modality.AUDIO],
-        speechConfig,
-        realtimeInputConfig,
-        inputAudioTranscription: {},
-        outputAudioTranscription: {},
-        translationConfig: {
-          targetLanguageCode: 'en',
-          echoTargetLanguage: false,
-        },
+    let tokenData;
+    try {
+      tokenData = await tokenPrefetcher.consume({
+        profileId,
+        model,
+        salesContext: normalizedContext,
+        contextSig,
+        key: cacheKey,
+      });
+    } catch (tokenErr) {
+      if (!isAttemptActive()) {
+        if (activeLiveAttemptId === attemptId) {
+          activeLiveAttemptId = 0;
+        }
+        return null;
       }
-    : {
-        responseModalities: [Modality.AUDIO],
-        speechConfig,
-        realtimeInputConfig,
-        systemInstruction: {
-          parts: [{ text: systemInstruction }],
+      if (tokenErr?.fatal) {
+        lastConnectFailureFatal = true;
+      }
+      throw tokenErr;
+    }
+
+    if (!isAttemptActive()) {
+      if (activeLiveAttemptId === attemptId) {
+        activeLiveAttemptId = 0;
+      }
+      return null;
+    }
+
+    const canResume = Boolean(
+      sessionResumptionHandle &&
+        sessionResumptionModel === model &&
+        sessionResumptionContextSig === contextSig
+    );
+    const activeHandle = canResume ? sessionResumptionHandle : null;
+    if (!canResume) {
+      sessionResumptionHandle = null;
+    }
+
+    const boundModel = model;
+    const boundContextSig = contextSig;
+    let sessionRef = null;
+    let currentSubAttempt = 1;
+    const sessionMeta = {
+      attemptId,
+      getSession: () => sessionRef,
+      model: boundModel,
+      contextSig: boundContextSig,
+    };
+    const createConnectCallbacks = (subAttempt) => {
+      const isOwnedByAttempt = () =>
+        activeLiveAttemptId === attemptId &&
+        currentSubAttempt === subAttempt &&
+        (isRecording || isStarting) &&
+        (!sessionRef || !liveClientSession || liveClientSession === sessionRef);
+
+      return {
+        onopen: () => {
+          if (isOwnedByAttempt() && micStream) {
+            setStatus('active', 'Đã kết nối');
+          }
         },
-        inputAudioTranscription: {},
-        outputAudioTranscription: {},
-        contextWindowCompression: {
-          slidingWindow: {},
+        onmessage: (response) => {
+          if (subAttempt !== currentSubAttempt) return;
+          handleServerResponse(response, sessionMeta);
         },
-        sessionResumption: {},
+        onerror: (err) => {
+          if (!isOwnedByAttempt()) return;
+          setStatus('error', err?.message || 'Lỗi kết nối phiên dịch');
+        },
+        onclose: () => {
+          if (subAttempt !== currentSubAttempt || !sessionRef) {
+            return;
+          }
+          if (
+            liveClientSession === sessionRef ||
+            (!liveClientSession && activeLiveAttemptId === attemptId)
+          ) {
+            resetClearedTurnSuppression();
+            liveClientSession = null;
+            appliedLiveModel = '';
+            appliedLiveContextSig = '';
+            if (activeLiveAttemptId === attemptId) {
+              activeLiveAttemptId = 0;
+            }
+            turnManager.resetActiveTurns();
+            if (!isRecording && !isStarting) {
+              setStatus('idle', 'Đã ngắt kết nối');
+            }
+          }
+        },
+      };
+    };
+
+    const connectWithTokenData = async (tokInfo) => {
+      const {
+        token,
+        systemInstruction,
+        voiceName,
+        voiceGender,
+        customVocabulary: serverVocabulary,
+      } = tokInfo || {};
+
+      if (!token) {
+        throw new Error('Không nhận được Ephemeral Token từ Server');
+      }
+
+      const activeProfile = getActiveProfile();
+      const resolvedVoiceName =
+        voiceName ||
+        ((voiceGender || activeProfile.voiceGender) === 'female' ? 'Kore' : 'Puck');
+
+      const ai = new GoogleGenAI({
+        apiKey: token,
+        vertexai: false,
+        httpOptions: { apiVersion: 'v1beta' },
+      });
+
+      const speechConfig = {
+        voiceConfig: {
+          prebuiltVoiceConfig: {
+            voiceName: resolvedVoiceName,
+          },
+        },
       };
 
-  let sessionRef = null;
-  const session = await ai.live.connect({
-    model,
-    config: liveConfig,
-    callbacks: {
-      onopen: () => {
-        setStatus('active', 'Đã kết nối');
-      },
-      onmessage: (response) => {
-        handleServerResponse(response);
-      },
-      onerror: (err) => {
-        clearGenerationGuard();
-        isModelGeneratingTurn = false;
-        setStatus('error', err?.message || 'Lỗi kết nối phiên dịch');
-      },
-      onclose: () => {
-        if (!sessionRef || liveClientSession === sessionRef) {
-          liveClientSession = null;
-          clearGenerationGuard();
-          isModelGeneratingTurn = false;
-          isFlushingRollingQueue = false;
-          if (!isRecording) {
-            setStatus('idle', 'Đã ngắt kết nối');
+      const realtimeInputConfig = {
+        activityHandling: 'NO_INTERRUPTION',
+      };
+
+      const matchesCachedContext =
+        tokInfo.model === model && tokInfo.contextSig === contextSig;
+      const resolvedSystemInstruction =
+        isTranslateModel && conversationHistory.length > 0
+          ? buildSalesSystemInstruction(normalizedContext, {
+              model,
+              isTranslatePreview: true,
+              mode: 'live',
+              recentHistory: conversationHistory,
+            })
+          : matchesCachedContext && systemInstruction
+            ? systemInstruction
+            : buildSalesSystemInstruction(normalizedContext, {
+                model,
+                isTranslatePreview: isTranslateModel,
+                mode: 'live',
+              });
+
+      const customVocabulary =
+        matchesCachedContext &&
+        Array.isArray(serverVocabulary) &&
+        serverVocabulary.length > 0
+          ? serverVocabulary.slice(0, 100)
+          : extractCustomVocabulary(normalizedContext, 100);
+
+      const buildLiveConfig = ({
+        includeVocabulary = true,
+        includeResumption = true,
+        includeThinking = isExtendedThinkingModel,
+      } = {}) =>
+        buildLiveConnectConfig({
+          model,
+          responseModalities: [Modality.AUDIO],
+          speechConfig,
+          realtimeInputConfig,
+          systemInstructionText: resolvedSystemInstruction,
+          customVocabulary,
+          activeHandle,
+          includeVocabulary,
+          includeResumption,
+          includeThinking,
+        });
+
+      if (!isAttemptActive()) {
+        if (activeLiveAttemptId === attemptId) {
+          activeLiveAttemptId = 0;
+        }
+        return null;
+      }
+
+      currentSubAttempt += 1;
+      const primarySubAttempt = currentSubAttempt;
+      try {
+        return await ai.live.connect({
+          model,
+          config: buildLiveConfig({
+            includeVocabulary: true,
+            includeResumption: !isTranslateModel || Boolean(activeHandle),
+            includeThinking: isExtendedThinkingModel,
+          }),
+          callbacks: createConnectCallbacks(primarySubAttempt),
+        });
+      } catch (connectErr) {
+        if (!isAttemptActive()) {
+          if (activeLiveAttemptId === attemptId) {
+            activeLiveAttemptId = 0;
+          }
+          return null;
+        }
+        const msgLower = String(connectErr?.message || '').toLowerCase();
+        const isThinkingSpecifiedErr =
+          msgLower.includes('thinking') && msgLower.includes('must be specified');
+        const isRetryableConfigErr =
+          msgLower.includes('invalid') ||
+          msgLower.includes('unsupported') ||
+          msgLower.includes('vocabulary') ||
+          msgLower.includes('resumption') ||
+          msgLower.includes('compression') ||
+          msgLower.includes('argument') ||
+          msgLower.includes('thinking');
+        if (isRetryableConfigErr) {
+          const keepThinking =
+            isExtendedThinkingModel &&
+            (isThinkingSpecifiedErr || !msgLower.includes('thinking'));
+          currentSubAttempt += 1;
+          const fallbackSubAttempt = currentSubAttempt;
+          try {
+            return await ai.live.connect({
+              model,
+              config: buildLiveConfig({
+                includeVocabulary: false,
+                includeResumption: false,
+                includeThinking: keepThinking,
+              }),
+              callbacks: createConnectCallbacks(fallbackSubAttempt),
+            });
+          } catch (retryErr) {
+            if (!isAttemptActive()) {
+              if (activeLiveAttemptId === attemptId) {
+                activeLiveAttemptId = 0;
+              }
+              return null;
+            }
+            const retryMsg = String(retryErr?.message || '').toLowerCase();
+            if (
+              retryMsg.includes('1007') ||
+              retryMsg.includes('1008') ||
+              retryMsg.includes('api key') ||
+              retryMsg.includes('permission') ||
+              retryMsg.includes('unauthorized') ||
+              retryMsg.includes('forbidden') ||
+              retryMsg.includes('unsupported')
+            ) {
+              retryErr.fatal = true;
+              lastConnectFailureFatal = true;
+            }
+            throw retryErr;
           }
         }
-      },
-    },
-  });
-  sessionRef = session;
+        if (
+          msgLower.includes('1007') ||
+          msgLower.includes('1008') ||
+          msgLower.includes('api key') ||
+          msgLower.includes('permission') ||
+          msgLower.includes('unauthorized') ||
+          msgLower.includes('forbidden')
+        ) {
+          connectErr.fatal = true;
+          lastConnectFailureFatal = true;
+        }
+        throw connectErr;
+      }
+    };
 
-  setStatus('active', 'Đã kết nối');
-  return session;
+    let session;
+    try {
+      session = await connectWithTokenData(tokenData);
+    } catch (firstErr) {
+      if (tokenData.fromCache && isAttemptActive()) {
+        tokenPrefetcher.invalidate();
+        lastConnectFailureFatal = false;
+        const freshTokenData = await tokenPrefetcher.consume({
+          profileId,
+          model,
+          salesContext: normalizedContext,
+          contextSig,
+          key: cacheKey,
+        });
+        session = await connectWithTokenData(freshTokenData);
+      } else {
+        throw firstErr;
+      }
+    }
+
+    if (!session || !isAttemptActive()) {
+      if (activeLiveAttemptId === attemptId) {
+        activeLiveAttemptId = 0;
+      }
+      try {
+        session?.close();
+      } catch {}
+      if (!isRecording && !isStarting) {
+        setStatus('idle', 'Đã dừng');
+      }
+      return null;
+    }
+
+    sessionRef = session;
+    appliedLiveModel = boundModel;
+    appliedLiveContextSig = boundContextSig;
+    lastConnectFailureFatal = false;
+    sessionAttemptIds.set(session, attemptId);
+
+    if (!isTranslateModel && !activeHandle && conversationHistory.length > 0) {
+      const historyTurns = formatHistoryForClientContent(conversationHistory, 8);
+      if (historyTurns.length > 0) {
+        try {
+          session.sendClientContent({
+            turns: historyTurns,
+            turnComplete: false,
+          });
+        } catch {}
+      }
+    }
+
+    if (!isAttemptActive()) {
+      if (activeLiveAttemptId === attemptId) {
+        activeLiveAttemptId = 0;
+      }
+      try {
+        session.close();
+      } catch {}
+      if (!isRecording && !isStarting) {
+        setStatus('idle', 'Đã dừng');
+      }
+      return null;
+    }
+
+    if (micStream) {
+      setStatus('active', 'Đã kết nối');
+    }
+    return session;
+  } catch (err) {
+    const stillOwned = isAttemptActive();
+    if (activeLiveAttemptId === attemptId) {
+      activeLiveAttemptId = 0;
+      appliedLiveModel = '';
+      appliedLiveContextSig = '';
+    }
+    if (!stillOwned) {
+      return null;
+    }
+    throw err;
+  }
 }
 
 async function startLiveSession() {
   if (isStarting || isRecording) return;
+  flushPendingSalesContextDraft({ prefetchIfIdle: false });
   const activeProfile = getActiveProfile();
   if (doesProfileNeedPinUnlock(activeProfile)) {
     openUnlockConfirm(activeProfile.id, {
@@ -1979,6 +2865,26 @@ async function startLiveSession() {
   }
 
   isStarting = true;
+  resetClearedTurnSuppression();
+  void audioPlayer.unlockFromGesture();
+  lastConnectFailureFatal = false;
+  pendingModelSwitchReconnect = false;
+  pendingContextReconnect = false;
+  pendingGoAwayReconnect = false;
+  if (goAwayReconnectTimer) {
+    clearTimeout(goAwayReconnectTimer);
+    goAwayReconnectTimer = null;
+  }
+  let pendingUnlockAfterStartFailure = null;
+  let startupAborted = false;
+  const abortStartup = () => {
+    if (startupAborted) return;
+    startupAborted = true;
+    liveConnectAttemptSeq += 1;
+    activeLiveAttemptId = 0;
+    clearPreOpenAudioQueue();
+  };
+  clearPreOpenAudioQueue();
   closeAddDrawer(false);
   closeDeleteConfirm(false);
   closeUnlockConfirm(false);
@@ -1987,111 +2893,163 @@ async function startLiveSession() {
   btnToggleMic.setAttribute('aria-busy', 'true');
   micBtnLabel.textContent = 'Đang nối…';
   try {
-    setStatus('idle', 'Đang kết nối...');
-    await enableBackgroundKeepAlive();
-    liveClientSession = await connectDirectGeminiLive();
+    setStatus('idle', 'Đang xin quyền micro & kết nối...');
 
-    micStream = await navigator.mediaDevices.getUserMedia({
-      audio: {
-        channelCount: 1,
+    const setupMicAudioPipeline = async (stream) => {
+      if (!stream || startupAborted || (!isStarting && !isRecording)) {
+        try {
+          stream?.getTracks?.().forEach((t) => t.stop());
+        } catch {}
+        return null;
+      }
+      micStream = stream;
+      const ctx = new (window.AudioContext || window.webkitAudioContext)({
         sampleRate: 16000,
-        noiseSuppression: true,
-        echoCancellation: true,
-        autoGainControl: true,
-      },
-    });
-
-    micContext = new (window.AudioContext || window.webkitAudioContext)({
-      sampleRate: 16000,
-    });
-    await micContext.audioWorklet.addModule('/audio-worklet.js');
-
-    const source = micContext.createMediaStreamSource(micStream);
-
-    const highPass = micContext.createBiquadFilter();
-    highPass.type = 'highpass';
-    highPass.frequency.value = 60;
-
-    workletNode = new AudioWorkletNode(micContext, 'pcm-noise-gate-processor');
-    workletNode.port.postMessage({
-      noiseThreshold: parseFloat(noiseGateSlider.value) || 0.003,
-    });
-
-    workletNode.port.onmessage = (event) => {
-      const data = event.data;
-      if (data.type === 'pcm_chunk' || data.type === 'speech_start') {
-        setInputLevel(data.rms);
+      });
+      micContext = ctx;
+      await ctx.audioWorklet.addModule('/audio-worklet.js');
+      if (
+        startupAborted ||
+        (!isStarting && !isRecording) ||
+        micContext !== ctx
+      ) {
+        try {
+          stream.getTracks().forEach((t) => t.stop());
+        } catch {}
+        if (micStream === stream) micStream = null;
+        if (micContext === ctx) micContext = null;
+        await ctx.close().catch(() => {});
+        return null;
       }
-      if (data.type === 'speech_end' || data.type === 'speech_cancel') {
-        setInputLevel(0);
-      }
-      if (!liveClientSession) return;
 
-      const rollingActive =
-        isModelGeneratingTurn || isFlushingRollingQueue || isSpeakerPlaying();
+      const source = ctx.createMediaStreamSource(stream);
 
-      if (data.type === 'speech_start') {
-        if (rollingActive) {
-          isCapturingRollingSpeech = true;
-          vnStatusTag.textContent = 'Đang nghe câu tiếp';
-          if (!pendingLiveVnText) {
-            showPendingVnBuffer('Đang thu âm câu tiếp theo...');
+      const highPass = ctx.createBiquadFilter();
+      highPass.type = 'highpass';
+      highPass.frequency.value = 60;
+
+      const node = new AudioWorkletNode(ctx, 'pcm-noise-gate-processor');
+      workletNode = node;
+      node.port.postMessage({
+        noiseThreshold: parseFloat(noiseGateSlider.value) || 0.003,
+        speakerPlaying: audioPlayer.isAudioOutputActive(),
+      });
+
+      node.port.onmessage = (event) => {
+        const data = event.data;
+        if (data.type === 'pcm_chunk' || data.type === 'speech_start') {
+          setInputLevel(data.rms);
+        }
+        if (data.type === 'speech_end' || data.type === 'speech_cancel') {
+          setInputLevel(0);
+        }
+        const isBufferingPreOpen =
+          !liveClientSession && isStarting && !startupAborted;
+        if (!liveClientSession && !isBufferingPreOpen) return;
+
+        if (data.type === 'speech_start') {
+          turnManager.startInputTurn({ source: 'voice' });
+          vnStatusTag.textContent = isSpeakerPlaying()
+            ? 'Đang nghe câu tiếp'
+            : 'Đang nghe...';
+          syncRollingIndicators();
+        } else if (data.type === 'speech_cancel') {
+          turnManager.cancelInputTurn();
+          vnStatusTag.textContent = isRecording ? 'Đang nghe' : 'Tiếng Việt';
+          syncRollingIndicators();
+        } else if (data.type === 'pcm_chunk') {
+          if (!turnManager.getActiveInputTurn()) {
+            turnManager.startInputTurn({ source: 'voice' });
           }
-        } else {
-          vnStatusTag.textContent = 'Đang nghe...';
-        }
-        syncRollingIndicators();
-      } else if (data.type === 'speech_cancel') {
-        isCapturingRollingSpeech = false;
-        if (!pendingLiveVnText) {
-          showPendingVnBuffer('');
-        }
-        vnStatusTag.textContent = isRecording ? 'Đang nghe' : 'Tiếng Việt';
-        syncRollingIndicators();
-      } else if (data.type === 'pcm_chunk') {
-        const audioPayload = {
-          data: arrayBufferToBase64(data.pcm16),
-          mimeType: 'audio/pcm;rate=16000',
-        };
-        if (
-          isModelGeneratingTurn ||
-          isFlushingRollingQueue ||
-          rollingInputQueue.length > 0
-        ) {
-          isCapturingRollingSpeech = true;
-          if (!pendingLiveVnText) {
-            showPendingVnBuffer('Đang thu âm câu tiếp theo...');
+          const encoded = arrayBufferToBase64(data.pcm16);
+          if (isBufferingPreOpen) {
+            if (preOpenAudioQueue.length >= MAX_PRE_OPEN_AUDIO_FRAMES) {
+              preOpenAudioQueue.shift();
+            }
+            preOpenAudioQueue.push({ kind: 'audio', data: encoded });
+            return;
           }
-          rollingInputQueue.push({ audio: audioPayload });
-        } else {
-          liveClientSession.sendRealtimeInput({ audio: audioPayload });
-        }
-      } else if (data.type === 'speech_end') {
-        isCapturingRollingSpeech = false;
-        if (
-          isModelGeneratingTurn ||
-          isFlushingRollingQueue ||
-          rollingInputQueue.length > 0
-        ) {
-          rollingInputQueue.push({ audioStreamEnd: true });
-          if (!isModelGeneratingTurn && !isFlushingRollingQueue) {
-            flushRollingInputQueue();
+          try {
+            liveClientSession.sendRealtimeInput({
+              audio: {
+                data: encoded,
+                mimeType: 'audio/pcm;rate=16000',
+              },
+            });
+          } catch {}
+        } else if (data.type === 'speech_end') {
+          turnManager.endInputTurn();
+          if (isBufferingPreOpen) {
+            if (preOpenAudioQueue.length >= MAX_PRE_OPEN_AUDIO_FRAMES) {
+              preOpenAudioQueue.shift();
+            }
+            preOpenAudioQueue.push({ kind: 'audioStreamEnd', data: true });
+            syncRollingIndicators();
+            return;
           }
-        } else {
-          currentTurnStartMs = performance.now();
-          currentTurnFirstByteMs = null;
-          isModelGeneratingTurn = true;
-          armGenerationGuard(2400);
-          liveClientSession.sendRealtimeInput({
-            audioStreamEnd: true,
-          });
+          try {
+            liveClientSession.sendRealtimeInput({
+              audioStreamEnd: true,
+            });
+          } catch {}
+          syncRollingIndicators();
         }
-        syncRollingIndicators();
-      }
+      };
+
+      source.connect(highPass);
+      highPass.connect(node);
+      return node;
     };
 
-    source.connect(highPass);
-    highPass.connect(workletNode);
+    const mediaTask = (async () => {
+      const stream = await acquireMediaWithTimeout({
+        getUserMedia: navigator.mediaDevices?.getUserMedia
+          ? (c) => navigator.mediaDevices.getUserMedia(c)
+          : null,
+        constraints: {
+          audio: {
+            channelCount: 1,
+            sampleRate: 16000,
+            noiseSuppression: true,
+            echoCancellation: true,
+            autoGainControl: true,
+          },
+        },
+        timeoutMs: 8000,
+        isCancelled: () => startupAborted || (!isStarting && !isRecording),
+      });
+      const node = await setupMicAudioPipeline(stream);
+      return node ? stream : null;
+    })();
+
+    const connectTask = connectDirectGeminiLive().then((session) => {
+      if (startupAborted || (!isStarting && !isRecording)) {
+        if (session) {
+          try {
+            session.close();
+          } catch {}
+        }
+        return null;
+      }
+      const adopted = adoptOrCloseLiveSession(session);
+      if (adopted) {
+        flushPreOpenAudioQueue(adopted);
+      }
+      return adopted;
+    });
+
+    mediaTask.catch(() => {});
+    connectTask.catch(() => {});
+
+    const [acquiredStream, session] = await Promise.all([
+      mediaTask,
+      connectTask,
+    ]);
+    if (startupAborted || !acquiredStream || !session) {
+      abortStartup();
+      await stopLiveSession();
+      return;
+    }
 
     isRecording = true;
     btnToggleMic.classList.add('recording');
@@ -2099,39 +3057,62 @@ async function startLiveSession() {
     btnToggleMic.setAttribute('aria-pressed', 'true');
     setStatus('active', 'Đang nghe');
     syncRollingIndicators();
+    void enableBackgroundKeepAlive();
   } catch (err) {
+    abortStartup();
+    isStarting = false;
     await stopLiveSession();
-    setStatus(
-      'error',
-      err?.message || 'Không thể bật mic. Hãy kiểm tra quyền truy cập.'
-    );
+    const msg = err?.message || 'Không thể bật mic. Hãy kiểm tra quyền truy cập.';
+    setStatus('error', msg);
+    if (err?.requiresUnlock) {
+      pendingUnlockAfterStartFailure = {
+        profileId: err.profileId || activeProfileId || 'default',
+        message: msg,
+      };
+    }
   } finally {
     isStarting = false;
     btnToggleMic.disabled = false;
     btnToggleMic.setAttribute('aria-busy', 'false');
+    if (!isRecording) {
+      micBtnLabel.textContent = 'Bật mic';
+    }
     renderProfileBar();
+    if (pendingUnlockAfterStartFailure) {
+      openUnlockConfirm(pendingUnlockAfterStartFailure.profileId, {
+        onUnlocked: () => {
+          startLiveSession();
+        },
+      });
+      showFeedback(pendingUnlockAfterStartFailure.message);
+    }
+    drainPendingReconnects();
   }
 }
 
 async function stopLiveSession() {
   isRecording = false;
-  clearGenerationGuard();
-  isModelGeneratingTurn = false;
-  isFlushingRollingQueue = false;
-  isCapturingRollingSpeech = false;
-  rollingInputQueue = [];
-  showPendingVnBuffer('');
+  isStarting = false;
+  resetClearedTurnSuppression();
+  liveConnectAttemptSeq += 1;
+  activeLiveAttemptId = 0;
+  appliedLiveModel = '';
+  appliedLiveContextSig = '';
+  pendingModelSwitchReconnect = false;
+  pendingContextReconnect = false;
+  pendingGoAwayReconnect = false;
+  clearPreOpenAudioQueue();
+  if (goAwayReconnectTimer) {
+    clearTimeout(goAwayReconnectTimer);
+    goAwayReconnectTimer = null;
+  }
+  stopPlaybackSyncLoop();
   btnToggleMic.setAttribute('aria-pressed', 'false');
   setInputLevel(0);
   btnToggleMic.classList.remove('recording');
   micBtnLabel.textContent = 'Bật mic';
   setStatus('idle', 'Đã dừng');
   vnStatusTag.textContent = 'Tiếng Việt';
-  currentTurnStartMs = null;
-  currentTurnFirstByteMs = null;
-  currentVnItem = null;
-  currentVnRawText = '';
-  currentEnTurn = null;
 
   if (watchdogInterval) {
     clearInterval(watchdogInterval);
@@ -2164,11 +3145,24 @@ async function stopLiveSession() {
     navigator.mediaSession.playbackState = 'paused';
   }
   closeActiveLiveClientSession();
-  clearAudioQueue();
+  audioPlayer.clear();
   for (const turn of enTurns) {
+    if (turn.manualState && turn.manualState !== 'played') {
+      turn.manualState = null;
+    }
+    turn.turnCompleted = true;
+    turn.audioCompleted = true;
+    if (!turn.completedAtMs) {
+      turn.completedAtMs = performance.now();
+    }
+    if (turn.vnItem) {
+      setVnUtteranceState(turn.vnItem, 'translated');
+    }
     applyEnTurnState(turn, 'played');
   }
+  showPendingVnBuffer('');
   syncRollingIndicators();
+  stopPlaybackSyncLoop();
   renderProfileBar();
 }
 
@@ -2176,6 +3170,7 @@ btnToggleMic.addEventListener('click', () => {
   if (isRecording) {
     stopLiveSession();
   } else {
+    void audioPlayer.unlockFromGesture();
     startLiveSession();
   }
 });
@@ -2184,11 +3179,8 @@ speedSlider.addEventListener('input', () => {
   playbackSpeed = parseFloat(speedSlider.value) || 1.2;
   speedValueLabel.textContent = `${playbackSpeed.toFixed(2)}×`;
   speedSlider.setAttribute('aria-valuetext', `${playbackSpeed.toFixed(2)} lần`);
-  for (const src of activeAudioSources) {
-    try {
-      src.playbackRate.value = playbackSpeed;
-    } catch {}
-  }
+  audioPlayer.setSpeed(playbackSpeed);
+  syncRollingIndicators();
 });
 
 noiseGateSlider.addEventListener('input', () => {
@@ -2199,46 +3191,282 @@ noiseGateSlider.addEventListener('input', () => {
   }
 });
 
-modelSelect.addEventListener('change', async () => {
-  if (!liveClientSession) return;
-  try {
-    setStatus('idle', 'Đang chuyển mô hình...');
-    liveClientSession = await connectDirectGeminiLive();
-    if (isRecording) {
-      setStatus('active', 'Đang nghe');
-    }
-  } catch (err) {
-    setStatus('error', err?.message || 'Không thể chuyển mô hình');
+async function reconnectForModelChange() {
+  if (isReconnecting || isStarting) {
+    pendingModelSwitchReconnect = true;
+    return;
   }
+  if (!liveClientSession && !isRecording) return;
+  isReconnecting = true;
+  try {
+    do {
+      pendingModelSwitchReconnect = false;
+      pendingContextReconnect = false;
+      setStatus('idle', 'Đang chuyển mô hình...');
+      const session = await connectDirectGeminiLive();
+      if (!adoptOrCloseLiveSession(session)) {
+        return;
+      }
+      if (isRecording) {
+        setStatus('active', 'Đang nghe');
+      }
+    } while (
+      (pendingModelSwitchReconnect || pendingContextReconnect) &&
+      isRecording
+    );
+  } catch (err) {
+    const handledFatal = await handleFatalLiveConnectError(
+      err,
+      'Không thể chuyển mô hình'
+    );
+    if (!handledFatal && (isRecording || isStarting)) {
+      setStatus('error', err?.message || 'Không thể chuyển mô hình');
+    }
+  } finally {
+    isReconnecting = false;
+    drainPendingReconnects();
+  }
+}
+
+modelSelect.addEventListener('change', async () => {
+  invalidateSessionResumption();
+  tokenPrefetcher.invalidate();
+  if (!liveClientSession && !isReconnecting && !isRecording && !isStarting) {
+    maybePrefetchEphemeralToken();
+    return;
+  }
+  await reconnectForModelChange();
 });
 
 btnClearHistory.addEventListener('click', () => {
-  clearAudioQueue();
+  const activeOutputTurn = turnManager.getActiveOutputTurn();
+  const hasInFlightLiveTurn = Boolean(
+    liveClientSession &&
+      (turnManager.isModelGenerating() ||
+        enTurns.some((t) => !t.turnCompleted) ||
+        turnManager
+          .getTurns()
+          .some(
+            (t) =>
+              t.status === 'awaiting_translation' ||
+              t.status === 'generating' ||
+              t.status === 'thinking'
+          ))
+  );
+  const hadSawInProgress = Boolean(activeOutputTurn?.sawTurnCompleteInProgress);
+
+  quickTextGeneration += 1;
+  quickTextQueue.length = 0;
+  activeQuickTextVnItem = null;
+  const inFlightController = activeQuickTextAbortController;
+  activeQuickTextAbortController = null;
+  try {
+    inFlightController?.abort();
+  } catch {}
+  audioPlayer.clear();
+  turnManager.clear({ keepHistory: false });
+  resetClearedTurnSuppression();
+  if (hasInFlightLiveTurn) {
+    suppressClearedTurnOutput = true;
+    suppressClearedTurnSawInProgress = hadSawInProgress;
+    suppressClearedTurnTimer = setTimeout(() => {
+      resetClearedTurnSuppression();
+    }, 6000);
+  }
+  invalidateSessionResumption();
+  conversationHistory.length = 0;
   vnTranscriptBox.innerHTML =
     '<p class="empty-hint">Bật mic.<br />Nói điều bạn muốn.</p>';
   enTranscriptBox.innerHTML =
     '<p class="empty-hint">Your words,<br />in English.</p>';
   latencyList.innerHTML =
     '<p class="empty-hint">Có bản dịch đầu tiên, độ trễ sẽ hiển thị ở đây.</p>';
-  currentVnItem = null;
-  currentVnRawText = '';
-  currentEnTurn = null;
   enTurns.length = 0;
   showPendingVnBuffer('');
-  currentTurnStartMs = null;
-  currentTurnFirstByteMs = null;
   btnCopyTranslation.disabled = true;
   vnStatusTag.textContent = 'Tiếng Việt';
   enStatusTag.textContent =
     'Câu tiếp theo được thu ngay cả khi bản dịch đang phát.';
   latencyHistory.length = 0;
   turnCounter = 0;
+  quickTextDisplaySeq = 0;
   avgLatencyLabel.textContent = 'TB: -- ms';
   syncRollingIndicators();
 });
 
-quickTextForm.addEventListener('submit', async (e) => {
+async function drainQuickTextQueue() {
+  if (isDrainingQuickTextQueue) return;
+  isDrainingQuickTextQueue = true;
+  if (quickTextSubmitBtn) {
+    quickTextSubmitBtn.setAttribute('aria-busy', 'true');
+  }
+
+  try {
+    while (quickTextQueue.length > 0) {
+      const item = quickTextQueue.shift();
+      if (!item || item.generation !== quickTextGeneration) {
+        continue;
+      }
+
+      activeQuickTextVnItem = item.vnItem;
+      activeQuickTextAbortController =
+        typeof AbortController === 'function' ? new AbortController() : null;
+      enStatusTag.textContent = 'Đang dịch văn bản...';
+      const startedAt = performance.now();
+
+      try {
+        const res = await fetch('/api/translate', {
+          method: 'POST',
+          credentials: 'same-origin',
+          signal: activeQuickTextAbortController?.signal,
+          headers: {
+            'Content-Type': 'application/json',
+            'X-GLT-Client': 'web',
+          },
+          body: JSON.stringify({
+            text: item.raw,
+            profileId: item.profileId,
+            salesContext: item.salesContext,
+            history: conversationHistory.slice(-8),
+            filterFillers: item.filterFillers,
+            requireUnlock: true,
+          }),
+        });
+
+        const data = await res.json().catch(() => ({}));
+        if (item.generation !== quickTextGeneration) {
+          continue;
+        }
+
+        if (!res.ok) {
+          if (res.status === 403 && data?.requiresUnlock) {
+            quickTextQueue.unshift(item);
+            activeQuickTextVnItem = null;
+            setVnUtteranceState(item.vnItem, 'translating');
+            enStatusTag.textContent = 'Cần mở khóa hồ sơ (PIN)';
+            const target = profilesList.find((p) => p.id === item.profileId);
+            if (target) target.isUnlocked = false;
+            tokenPrefetcher.invalidate();
+            const activeProfile =
+              profilesList.find((p) => p.id === item.profileId) ||
+              getActiveProfile();
+            openUnlockConfirm(item.profileId, {
+              onUnlocked: () => {
+                if (quickTextQueue.length > 0) {
+                  void drainQuickTextQueue();
+                }
+              },
+            });
+            showFeedback(
+              data.error ||
+                `Vui lòng nhập mã PIN để mở khóa hồ sơ "${activeProfile.name}".`
+            );
+            break;
+          }
+          throw new Error(data.error || `HTTP ${res.status}`);
+        }
+
+        if (data.filteredOut || !data.translation) {
+          setVnUtteranceState(item.vnItem, 'translated');
+          if (!isRecording && connectionBadge?.dataset?.state === 'error') {
+            setStatus('idle', 'Sẵn sàng');
+          }
+          vnStatusTag.textContent = `Đã lọc từ đệm: "${item.raw}"`;
+          enStatusTag.textContent =
+            'Câu tiếp theo được thu ngay cả khi bản dịch đang phát.';
+          continue;
+        }
+
+        const totalMs = performance.now() - startedAt;
+        const finalVn = data.vnText || item.cleaned;
+        const translation = data.translation;
+        activeQuickTextVnItem = null;
+        setVnUtteranceState(item.vnItem, 'translated');
+        if (!isRecording && connectionBadge?.dataset?.state === 'error') {
+          setStatus('idle', 'Sẵn sàng');
+        }
+
+        const extTurn = turnManager.recordExternalTurn({
+          vnText: finalVn,
+          enText: translation,
+          source: 'text',
+        });
+        const enEl = appendOrUpdateUtterance(
+          enTranscriptBox,
+          null,
+          translation,
+          'Text',
+          true,
+          'played'
+        );
+        enEl.dataset.turnId = String(extTurn.id);
+        item.vnItem.dataset.turnId = String(extTurn.id);
+        enTurns.push({
+          id: extTurn.id,
+          element: enEl,
+          rawText: translation,
+          audioStartTime: null,
+          audioEndTime: 0,
+          turnCompleted: true,
+          completedAtMs: performance.now() - 1000,
+          manualState: 'played',
+          state: 'played',
+          vnItem: item.vnItem,
+        });
+        btnCopyTranslation.disabled = false;
+        recordConversationTurn(finalVn, translation);
+        recordTurnLatency(data.latencyMs || totalMs, totalMs, translation);
+        enStatusTag.textContent = `Phản hồi văn bản: ${Math.round(totalMs)} ms`;
+        syncRollingIndicators();
+
+        if (
+          liveClientSession &&
+          !String(modelSelect?.value || '').includes('translate')
+        ) {
+          const turnContent = formatHistoryForClientContent(
+            [{ vn: finalVn, en: translation }],
+            1
+          );
+          if (turnContent.length > 0) {
+            try {
+              liveClientSession.sendClientContent({
+                turns: turnContent,
+                turnComplete: false,
+              });
+            } catch {}
+          }
+        }
+      } catch (err) {
+        if (
+          err?.name === 'AbortError' ||
+          item.generation !== quickTextGeneration
+        ) {
+          continue;
+        }
+        setVnUtteranceState(item.vnItem, 'error');
+        const msg = err?.message || 'Không thể dịch văn bản lúc này.';
+        setStatus('error', msg);
+        enStatusTag.textContent = msg;
+        showFeedback(msg);
+      } finally {
+        activeQuickTextAbortController = null;
+        activeQuickTextVnItem = null;
+      }
+    }
+  } finally {
+    activeQuickTextAbortController = null;
+    activeQuickTextVnItem = null;
+    isDrainingQuickTextQueue = false;
+    if (quickTextSubmitBtn) {
+      quickTextSubmitBtn.setAttribute('aria-busy', 'false');
+    }
+  }
+}
+
+quickTextForm.addEventListener('submit', (e) => {
   e.preventDefault();
+  void audioPlayer.unlockFromGesture();
+  flushPendingSalesContextDraft({ prefetchIfIdle: false });
   const raw = quickTextInput.value.trim();
   if (!raw) return;
 
@@ -2246,7 +3474,12 @@ quickTextForm.addEventListener('submit', async (e) => {
   if (doesProfileNeedPinUnlock(activeProfile)) {
     openUnlockConfirm(activeProfile.id, {
       onUnlocked: () => {
-        quickTextForm.requestSubmit();
+        if (quickTextQueue.length > 0) {
+          void drainQuickTextQueue();
+        }
+        if (quickTextInput.value.trim()) {
+          quickTextForm.requestSubmit();
+        }
       },
     });
     showFeedback(
@@ -2255,50 +3488,116 @@ quickTextForm.addEventListener('submit', async (e) => {
     return;
   }
 
-  quickTextInput.value = '';
-
-  const cleaned = cleanClientFillers(raw, chkFilterFillers.checked);
+  const filterFillers = chkFilterFillers.checked;
+  const cleaned = cleanClientFillers(raw, filterFillers);
   if (!cleaned) {
+    quickTextInput.value = '';
     vnStatusTag.textContent = `Đã lọc từ đệm: "${raw}"`;
     return;
   }
 
-  if (!liveClientSession) {
-    try {
-      setStatus('idle', 'Đang kết nối Live API...');
-      liveClientSession = await connectDirectGeminiLive();
-    } catch (err) {
-      setStatus('error', err?.message || 'Lỗi kết nối');
-      return;
-    }
-  }
-
-  if (isModelGeneratingTurn) {
-    showPendingVnBuffer(cleaned);
-    rollingInputQueue.push({ text: cleaned });
-    syncRollingIndicators();
-    return;
-  }
-
-  currentVnItem = null;
-  currentVnRawText = '';
-  currentEnTurn = null;
-  currentTurnStartMs = performance.now();
-  currentTurnFirstByteMs = null;
-  isModelGeneratingTurn = true;
-  armGenerationGuard(5500);
-
-  currentVnItem = appendOrUpdateUtterance(
+  quickTextInput.value = '';
+  const nextSeq = Math.max(quickTextDisplaySeq, turnCounter) + 1;
+  quickTextDisplaySeq = nextSeq;
+  const vnItem = appendOrUpdateUtterance(
     vnTranscriptBox,
     null,
     cleaned,
-    `#${turnCounter + 1}`,
+    `#${nextSeq}`,
     true,
     'translating'
   );
-  liveClientSession.sendRealtimeInput({ text: cleaned });
-  syncRollingIndicators();
+  if (!isDrainingQuickTextQueue) {
+    enStatusTag.textContent = 'Đang dịch văn bản...';
+  }
+
+  quickTextQueue.push({
+    raw,
+    cleaned,
+    vnItem,
+    profileId: activeProfileId || 'default',
+    salesContext: normalizeSalesContext(activeSalesContext),
+    filterFillers,
+    generation: quickTextGeneration,
+  });
+
+  void drainQuickTextQueue();
 });
+
+function scheduleSalesContextDraftSave() {
+  flushPendingSalesContextDraft({ prefetchIfIdle: true });
+}
+
+btnDirViToEn?.addEventListener('click', () => {
+  btnDirViToEn.setAttribute('aria-pressed', 'true');
+  btnDirTwoWay?.setAttribute('aria-pressed', 'false');
+  applySalesContextChanges({ reconnectIfActive: true });
+});
+
+btnDirTwoWay?.addEventListener('click', () => {
+  btnDirViToEn?.setAttribute('aria-pressed', 'false');
+  btnDirTwoWay.setAttribute('aria-pressed', 'true');
+  applySalesContextChanges({ reconnectIfActive: true });
+});
+
+salesRegisterSelect?.addEventListener('change', () => {
+  applySalesContextChanges({ reconnectIfActive: true });
+});
+
+for (const inputEl of [
+  salesCompanyInput,
+  salesProductInput,
+  salesCustomerNoteInput,
+  salesGlossaryInput,
+]) {
+  inputEl?.addEventListener('input', () => {
+    clearTimeout(salesContextSaveTimer);
+    salesContextSaveTimer = setTimeout(scheduleSalesContextDraftSave, 180);
+  });
+}
+
+btnApplySalesContext?.addEventListener('click', async () => {
+  clearTimeout(salesContextSaveTimer);
+  salesContextSaveTimer = null;
+  await applySalesContextChanges({
+    reconnectIfActive: true,
+    forceReconnect: true,
+  });
+  showFeedback('Đã áp dụng ngữ cảnh Sale.');
+});
+
+btnResetSalesContext?.addEventListener('click', async () => {
+  clearTimeout(salesContextSaveTimer);
+  salesContextSaveTimer = null;
+  const prevSig = getSalesContextSignature(activeSalesContext);
+  activeSalesContext = { ...DEFAULT_SALES_CONTEXT };
+  const defaultSig = getSalesContextSignature(activeSalesContext);
+  saveSalesContextToStorage(activeSalesContext);
+  syncSalesContextUi(activeSalesContext);
+  const hasActiveOrConnectingSession = Boolean(
+    liveClientSession || isReconnecting || isStarting || isRecording
+  );
+  if (
+    prevSig !== defaultSig ||
+    (hasActiveOrConnectingSession && defaultSig !== appliedLiveContextSig)
+  ) {
+    invalidateSessionResumption();
+    tokenPrefetcher.invalidate();
+    if (isReconnecting || isStarting) {
+      pendingContextReconnect = true;
+    } else if (liveClientSession || isRecording) {
+      await reconnectActiveSession({
+        pendingStatusText: 'Đang đặt lại ngữ cảnh phiên...',
+        errorFallbackText: 'Không thể đặt lại ngữ cảnh trên phiên đang chạy',
+      });
+    } else {
+      maybePrefetchEphemeralToken();
+    }
+  }
+  showFeedback('Đã đặt lại ngữ cảnh Sale về mặc định.');
+});
+
+syncSalesContextUi(activeSalesContext);
 
 async function loadInitialConfig() {
   await loadProfiles();
@@ -2317,6 +3616,7 @@ async function loadInitialConfig() {
           ? 'Sẵn sàng'
           : `Sẵn sàng · Hồ sơ: ${active.name} (${voiceTag})`
       );
+      maybePrefetchEphemeralToken();
     }
   } catch {
     setStatus('error', 'Không kết nối được Server');
